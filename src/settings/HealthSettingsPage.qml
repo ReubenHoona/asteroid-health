@@ -4,6 +4,7 @@
  */
 
 import QtQuick
+import Nemo.Configuration
 import org.asteroid.controls
 
 import "../data"
@@ -14,6 +15,11 @@ import "../ui"
 // move', 'High heart rate' and 'Low heart rate'. The daemon reads a change as soon as it is made
 // (LoggerSettings.healthSettingsChanged). Stock has no logging
 // switches and no developer rows here: the logger keeps its own settings (LoggerSettings).
+// R8 E-29: stock's watch has no rows of its own for the reminders and the heart rate thresholds (Today's
+// settings have only Sign out, SettingsDetailsViewModel.java:34-39): the phone app owns them. Once the phone
+// has sent them (asteroid-btsyncd's <prof> <rm>/<hh> groups set /org/asteroidos/health/settings-from-phone),
+// the three rows are left out, as stock; the goal row stays (the phone's goal wins at its next change, the
+// WO-11 rule). Without a phone that sends them the rows stay, so they can still be set.
 HealthPage {
     id: page
     //% "Settings"
@@ -23,6 +29,14 @@ HealthPage {
     signal pageRequested(string name)
 
     readonly property var settings: HealthData.settings
+
+    // the phone sent the reminders or the heart rate thresholds (asteroid-btsyncd healthprofile.h)
+    readonly property bool fromPhone: fromPhoneKey.value === true || String(fromPhoneKey.value) === "true"
+    ConfigurationValue {
+        id: fromPhoneKey
+        key: "/org/asteroidos/health/settings-from-phone"
+        defaultValue: false
+    }
 
     // the heart rate thresholds in force: the setting, or (0, automatic) the default for the profile
     function highBpm() {
@@ -44,6 +58,7 @@ HealthPage {
     }
     SwitchButton {
         objectName: "remindersRow"
+        visible: !page.fromPhone
         width: page.contentWidth
         //% "Reminders to move"
         text: qsTrId("id-reminders-to-move")
@@ -57,6 +72,7 @@ HealthPage {
     }
     SwitchButton {
         objectName: "highRow"
+        visible: !page.fromPhone
         width: page.contentWidth
         //% "High heart rate"
         text: qsTrId("id-high-heart-rate")
@@ -68,6 +84,7 @@ HealthPage {
     }
     SwitchButton {
         objectName: "lowRow"
+        visible: !page.fromPhone
         width: page.contentWidth
         //% "Low heart rate"
         text: qsTrId("id-low-heart-rate")

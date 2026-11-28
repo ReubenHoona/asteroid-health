@@ -55,6 +55,7 @@ Item {
     ConfigurationValue { id: use12h; key: "/org/asteroidos/settings/use-12h-format"; defaultValue: true }
     ConfigurationValue { id: openKey; key: "/org/asteroidos/health/ui/open"; defaultValue: "" }
     ConfigurationValue { id: devKey; key: "/org/asteroidos/settings/developer-options"; defaultValue: false }
+    ConfigurationValue { id: fromPhoneKey; key: "/org/asteroidos/health/settings-from-phone"; defaultValue: false }
     ConfigurationValue { id: pGender; key: "/org/asteroidos/health/profile/gender"; defaultValue: "" }
     ConfigurationValue { id: pHeight; key: "/org/asteroidos/health/profile/height-cm"; defaultValue: 0 }
     ConfigurationValue { id: pWeight; key: "/org/asteroidos/health/profile/weight-kg"; defaultValue: 0.0 }
@@ -943,6 +944,38 @@ Item {
             compare(byName(page, "loggingRow"), null)
             compare(texts(page).indexOf("Logging"), -1)
             devKey.value = false
+            back()
+        }
+
+        // R8 E-29: once the phone sent the reminders or the heart rate thresholds (btsyncd sets
+        // health/settings-from-phone), the watch has no rows of its own for them, as stock (Today's settings
+        // have only Sign out); the goal row stays
+        function test_c_settingsPhone() {
+            fromPhoneKey.value = true
+            wait(300)
+            var page = openCard("settings", "HealthSettingsPage")
+            compare(page.fromPhone, true)
+            verify(byName(page, "goalRow").visible)
+            for (var key in { remindersRow: 1, highRow: 1, lowRow: 1 })
+                compare(byName(page, key).visible, false, key)
+            var all = texts(page)
+            verify(all.indexOf("Daily step goal") >= 0)
+            compare(all.indexOf("Reminders to move"), -1)
+            compare(all.indexOf("High heart rate"), -1)
+            compare(all.indexOf("Low heart rate"), -1)
+            // nothing below the goal row takes room
+            var col = byName(page, "healthColumn")
+            var goal = byName(page, "goalRow")
+            compare(col.height, goal.y + goal.height)
+            shot("settings-from-phone")
+            // the daemon's own settings are not touched by hiding the rows
+            compare(HealthData.settings.remindersEnabled, false)
+            compare(HealthData.settings.hrAlertHighEnabled, true)
+            // a phone that no longer owns them (the key reset): the rows are back at once
+            fromPhoneKey.value = false
+            tryCompare(byName(page, "remindersRow"), "visible", true)
+            verify(byName(page, "highRow").visible)
+            verify(byName(page, "lowRow").visible)
             back()
         }
 
