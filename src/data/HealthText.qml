@@ -31,12 +31,13 @@ QtObject {
 
     // the main goal's subtitle (health-fitness-02): '%1$s left' / 'Goal met' / '%1$s over goal'
     // (plurals 0x7f120121, 0x7f1404d0 'Goal met!' is the celebration; 0x7f140dbf, 0x7f140dd7); the amount in the
-    // main goal's unit (R5 E-18: type, steps by default; a distance in metres is written in the locale's unit)
+    // main goal's unit (R5 E-18: type, steps by default; a distance in metres is written in the locale's unit).
+    // R17 PH-W1: also the Today cards' (D/aflu.java:384-397, plurals 0x7f120124); a distance as stock's
+    // (D/xmi.java:85-99): the distance to go in the user's unit, rounded up to two decimals
     function goalText(steps, goal, type) {
         var distance = Format.goalType(type) === "distance"
-        // a distance compared in tens of metres (the text has two decimals of a kilometre or mile)
-        var g = distance ? Format.goalState(steps / 10, goal / 10) : Format.goalState(steps, goal)
-        var amount = distance ? distanceText(g.amount * 10) : number(g.amount)
+        var g = distance ? Format.distanceGoalState(steps, goal, imperial) : Format.goalState(steps, goal)
+        var amount = distance ? g.amount.toLocaleString(locale, "f", 2) + " " + g.unit : number(g.amount)
         if (g.state === "left")
             //% "%1 left"
             //: %1 is a number of steps

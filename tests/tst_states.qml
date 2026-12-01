@@ -102,7 +102,9 @@ Item {
                 compare(r[10].subtitle, "Goal: 8 hr")
                 compare(r[10].progress, -1)
                 compare(r[1].value, "0")
-                compare(r[5].subtitle, "0 of 150 this week")
+                compare(r[5].subtitle, "22 left")                          // R17 PH-W1: the day's AZM goal
+                compare(r[5].progress, 0)
+                compare(r[4].subtitle, "10 left")
                 compare(r[6].key, "exercise")                               // M4 WO-10: no workout yet
                 compare(r[6].value, "0")
                 compare(r[6].subtitle, "0 of 3 days this week")

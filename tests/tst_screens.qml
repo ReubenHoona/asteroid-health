@@ -66,6 +66,9 @@ Item {
     ConfigurationValue { id: fahrenheit; key: "/org/asteroidos/settings/use-fahrenheit"; defaultValue: false }
     ConfigurationValue { id: mainType; key: "/org/asteroidos/health/goals/main"; defaultValue: "" }
     ConfigurationValue { id: floorsGoal; key: "/org/asteroidos/health/goals/floors"; defaultValue: 0 }
+    ConfigurationValue { id: caloriesGoal; key: "/org/asteroidos/health/goals/calories"; defaultValue: 0 }
+    ConfigurationValue { id: distanceGoal; key: "/org/asteroidos/health/goals/distance-m"; defaultValue: 0 }
+    ConfigurationValue { id: azmGoal; key: "/org/asteroidos/health/goals/azm"; defaultValue: 0 }
 
     TestCase {
         name: "HealthScreens"
@@ -328,8 +331,33 @@ Item {
             compare(r[3].value, (s.distanceM / (imperial ? 1609.344 : 1000)).toLocaleString(Qt.locale(), "f", 2))
             compare(r[4].value, "0")
             compare(r[5].value, String(s.azm))
+            // R17 PH-W1: each activity card's ring is its value against its own goal (the defaults: the phone set
+            // none), and its words "N left", "Goal met" or "N over goal"
+            var kcal = Math.round(s.energyKcal)
+            compare(r[1].subtitle, HealthText.goalText(steps, 8000, "steps"))
+            verify(Math.abs(r[1].progress - Math.min(1, steps / 8000)) < 1e-9, "steps ring " + r[1].progress)
+            compare(r[2].subtitle, HealthText.goalText(kcal, 2000, "calories"))
+            verify(Math.abs(r[2].progress - Math.min(1, kcal / 2000)) < 1e-9, "energy ring " + r[2].progress)
+            compare(r[3].subtitle, HealthText.goalText(s.distanceM, 8047, "distance"))
+            verify(Math.abs(r[3].progress - Math.min(1, s.distanceM / 8047)) < 1e-9, "distance ring " + r[3].progress)
+            compare(r[4].subtitle, "10 left")
+            compare(r[4].progress, 0)
+            compare(r[5].subtitle, HealthText.goalText(s.azm, 22, "azm"))
+            verify(Math.abs(r[5].progress - Math.min(1, s.azm / 22)) < 1e-9, "azm ring " + r[5].progress)
+            var cardio = HealthData.cardioLoad(HealthData.today)
+            compare(r[12].key, "cardioload")
+            compare(r[12].subtitle, HealthText.cardioTargetText(cardio))
+            if (cardio.hasTarget && cardio.high > 0)
+                verify(Math.abs(r[12].progress - Math.min(1, (cardio.load || 0) / cardio.high)) < 1e-9)
+            else
+                compare(r[12].progress, -1)
+            // the other cards have no ring
+            compare(r[6].progress, -1)
+            compare(r[8].progress, -1)
             verify(s.azm > 0)
-            compare(r[5].subtitle, HealthText.number(HealthData.azmWeek(HealthData.today)) + " of 150 this week")
+            // R17 PH-W1: the card says the day's AZM against the daily goal; the weekly text is on the AZM page
+            compare(r[5].subtitle, s.azm === 22 ? "Goal met"
+                                                : HealthText.number(Math.abs(s.azm - 22)) + (s.azm > 22 ? " over goal" : " left"))
             // M4 WO-10: the days of this week with a workout that ended (the fixture's Run today, Bike yesterday and
             // Walk five days ago; the deleted one and the one still on do not count), of stock's goal of 3
             var dow = (HealthData.today.getDay() + 6) % 7
@@ -385,6 +413,55 @@ Item {
             var moving = findAll(app, function(o) { return o.running === true && o.interval !== undefined })
             compare(moving.length, 0, "running timers: " + moving.length)
             shot("today-ring")
+        }
+
+        // R17 PH-W1: the goals the phone sets move the cards' rings and words (stock: the account's goals); the
+        // rendered card's ring follows
+        function test_2a_activityGoalsFromThePhone() {
+            var page = todayPage()
+            var s = HealthData.summary(HealthData.today)
+            var steps = HealthData.stepsOf(HealthData.today)
+            var kcal = Math.round(s.energyKcal)
+            verify(steps > 100 && kcal > 100 && s.distanceM > 100)
+            try {
+                floorsGoal.value = 8
+                tryVerify(function () { return page.rows[4].subtitle === "8 left" }, 5000)
+                goalKey.value = steps
+                tryVerify(function () { return page.rows[1].subtitle === "Goal met" }, 5000)
+                compare(page.rows[1].progress, 1)
+                goalKey.value = steps - 100
+                tryVerify(function () { return page.rows[1].subtitle === "100 over goal" }, 5000)
+                caloriesGoal.value = kcal * 2
+                // the energy grows with the time of day (the resting burn): the card's own value at the rebuild
+                tryVerify(function () {
+                    var c = page.rows[2]
+                    var k = Number(c.value.replace(/[^0-9]/g, ""))
+                    return k >= kcal && c.subtitle === HealthText.goalText(k, kcal * 2, "calories")
+                            && Math.abs(c.progress - k / (kcal * 2)) < 1e-9
+                }, 5000)
+                var dGoal = Math.round(s.distanceM * 4)
+                distanceGoal.value = dGoal
+                tryVerify(function () { return Math.abs(page.rows[3].progress - s.distanceM / dGoal) < 1e-9 }, 5000)
+                compare(page.rows[3].subtitle, HealthText.goalText(s.distanceM, dGoal, "distance"))
+                azmGoal.value = Math.max(1, s.azm)
+                tryVerify(function () { return page.rows[5].subtitle === (s.azm > 0 ? "Goal met" : "1 left") }, 5000)
+                // the card on the screen draws the steps ring full
+                page.list.positionViewAtBeginning()
+                var card = null
+                tryVerify(function () { card = byName(page, "card-steps"); return card !== null }, 5000)
+                var ring = byName(card, "cardRing")
+                verify(ring.visible)
+                tryCompare(ring, "sweepAngle", 360, 3000)
+                shot("today-activity-goals")
+            } finally {
+                floorsGoal.value = 0
+                caloriesGoal.value = 0
+                distanceGoal.value = 0
+                azmGoal.value = 0
+                goalKey.value = 8000
+            }
+            tryVerify(function () { return page.rows[4].subtitle === "10 left" }, 5000)
+            tryVerify(function () { return page.rows[1].subtitle === HealthText.goalText(steps, 8000, "steps") }, 5000)
         }
 
         // R5 E-18: the main goal is the phone's type (stock's PrimaryGoalType): the ring shows that metric, in its

@@ -80,16 +80,49 @@ TestCase {
         compare(F.goalIcon("calories"), "eos-health-energy")
         compare(HealthText.goalText(7, 10, "floors"), "3 left")
         compare(HealthText.goalText(1234.4, 2000, "calories"), "766 left")
-        // a distance in the locale's unit, compared in tens of metres
-        compare(HealthText.goalText(3520, 8047, "distance"), HealthText.distanceText(4530) + " left")
+        // a distance in the user's unit, the distance to go rounded up to two decimals (R17 PH-W1, D/xmi.java:85-99)
+        var u = HealthText.imperial ? " mi" : " km"
+        compare(HealthText.goalText(3520, 8047, "distance"), (HealthText.imperial ? "2.82" : "4.53") + u + " left")
         compare(HealthText.goalText(8050, 8047, "distance"), "Goal met")
-        compare(HealthText.goalText(9050, 8047, "distance"), HealthText.distanceText(1000) + " over goal")
+        compare(HealthText.goalText(9050, 8047, "distance"), (HealthText.imperial ? "0.62" : "1.00") + u + " over goal")
         compare(HealthText.goalValueText("distance", 3520), HealthText.distanceText(3520))
         compare(HealthText.goalValueText("calories", 1234.4), "1,234")
         compare(HealthText.goalValueText("steps", 6240), "6,240")
         compare(HealthText.goalCaption("azm"), "Active Zone Minutes")
         compare(HealthText.goalCaption("calories"), "Energy burned")
         compare(HealthText.goalCaption(undefined), "Steps")
+    }
+
+    // R17 PH-W1: stock's distance goal words (D/xmi.java:85-99): the distance to go in km or mi, rounded up to
+    // two decimals; nothing to go after rounding is "Goal met"; past the goal "over goal" by its size
+    function test_distanceGoalState() {
+        var g = F.distanceGoalState(3520, 8047, false)       // 4.527 km to go
+        compare(g.state, "left")
+        compare(g.amount, 4.53)
+        compare(g.unit, "km")
+        compare(F.distanceGoalState(3530, 8047, false).amount, 4.52)   // 4.517: up, not to the nearest
+        compare(F.distanceGoalState(3537, 8047, false).amount, 4.51)   // exactly 4.51 stays
+        compare(F.distanceGoalState(8046, 8047, false).amount, 0.01)   // a metre to go is 0.01
+        compare(F.distanceGoalState(8047, 8047, false).state, "met")
+        compare(F.distanceGoalState(8050, 8047, false).state, "met")   // -0.003 rounds up to 0
+        g = F.distanceGoalState(9050, 8047, false)                     // -1.003
+        compare(g.state, "over")
+        compare(g.amount, 1)
+        g = F.distanceGoalState(3520, 8047, true)                      // 2.8129 mi to go
+        compare(g.amount, 2.82)
+        compare(g.unit, "mi")
+        compare(F.distanceGoalState(0, 5000, true).amount, 3.11)       // 3.1069 mi
+        compare(F.distanceGoalState(-50, 5000, false).amount, 5)       // a missing value counts as 0
+    }
+
+    // R17 PH-W1: a card's ring and words: 6,000 of 10,000 steps is a 0.6 ring and "4,000 left"
+    function test_activityCardGoal() {
+        compare(F.goalFraction(6000, 10000), 0.6)
+        compare(HealthText.goalText(6000, 10000, "steps"), "4,000 left")
+        compare(HealthText.goalText(10000, 10000, "steps"), "Goal met")
+        compare(HealthText.goalText(10250, 10000, "steps"), "250 over goal")
+        compare(HealthText.goalText(22, 22, "azm"), "Goal met")
+        compare(HealthText.goalText(2400, 2000, "calories"), "400 over goal")
     }
 
     function test_hourly() {

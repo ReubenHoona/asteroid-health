@@ -67,9 +67,6 @@ Item {
         var tFloors = qsTrId("id-floors")
         //% "Active Zone Minutes"
         var tAzm = qsTrId("id-azm")
-        //% "%1 of %2 this week"
-        //: %1 is the Active Zone Minutes of this week so far, %2 the weekly goal (150)
-        var sAzm = qsTrId("id-azm-week")
         //% "Exercise days"
         var tExercise = qsTrId("id-exercise-days")
         //% "%1 of %2 days this week"
@@ -106,15 +103,23 @@ Item {
             //% "Start your day"
             out.push(card("morning", tBrief, "ios-sunny", "wellness", qsTrId("id-start-your-day"), "", "", true))
         }
-        out.push(card("steps", tSteps, "eos-health-steps", "fitness", HealthText.number(steps), "", ""))
-        out.push(card("energy", tEnergy, "eos-health-energy", "fitness",
-                      HealthText.number(Format.energyValue(s.energyKcal)), uCal, ""))
+        // stock's activity cards (R17 PH-W1): a ring of the day's value against the metric's own goal round the icon
+        // (vhw: D/acbf.java:122 steps, D/ync.java:420 calories, D/xmi.java:84 distance, D/ync.java:158 floors,
+        // D/ydl.java:158 AZM) and "N left", "Goal met" or "N over goal" under the value (D/aflu.java:384-397)
+        function activity(key, title, icon, value, unit, amount, type) {
+            var goal = HealthData.goalOf(type)
+            return card(key, title, icon, "fitness", value, unit, HealthText.goalText(amount, goal, type), false,
+                        Format.goalFraction(amount, goal))
+        }
+        var kcal = Format.energyValue(s.energyKcal)
         var dist = Format.distance(s.distanceM, HealthText.imperial)
-        out.push(card("distance", tDistance, "eos-health-distance", "fitness",
-                      dist.value.toLocaleString(Qt.locale(), "f", 2), dist.unit, ""))
-        out.push(card("floors", tFloors, "eos-health-floors", "fitness", HealthText.number(s.floors || 0), "", ""))
-        out.push(card("azm", tAzm, "eos-health-azm", "fitness", HealthText.number(s.azm || 0), "",
-                      sAzm.arg(HealthText.number(HealthData.azmWeek(t))).arg(HealthText.number(HealthData.metrics.azmWeeklyGoal))))
+        out.push(activity("steps", tSteps, "eos-health-steps", HealthText.number(steps), "", steps, "steps"))
+        out.push(activity("energy", tEnergy, "eos-health-energy", HealthText.number(kcal), uCal, kcal, "calories"))
+        out.push(activity("distance", tDistance, "eos-health-distance", dist.value.toLocaleString(Qt.locale(), "f", 2),
+                          dist.unit, Math.max(0, s.distanceM || 0), "distance"))
+        out.push(activity("floors", tFloors, "eos-health-floors", HealthText.number(s.floors || 0), "", s.floors || 0,
+                          "floors"))
+        out.push(activity("azm", tAzm, "eos-health-azm", HealthText.number(s.azm || 0), "", s.azm || 0, "azm"))
         var week = Format.exerciseWeek(HealthData.weekWorkouts(t), Format.weekStartMs(t.getTime()))
         out.push(card("exercise", tExercise, "eos-exercise", "fitness", String(week.done), "",
                       sExercise.arg(week.done).arg(Format.EXERCISE_DAYS_GOAL)))
@@ -140,12 +145,14 @@ Item {
         // "Last sleep session" under it; the thermometer with an arrow up above the range, down below it
         out.push(card("skintemp", tSkin, Format.skinTempIcon(skin.state), "health", HealthText.skinTempStateText(skin),
                       "", Format.skinTempHasValue(skin.state) ? sLastSleep : "", true))
-        // stock's Cardio load card: the day's load, the target under it (R5 E-09)
+        // stock's Cardio load card: the day's load, the target under it (R5 E-09); with a target a ring round the icon
+        // towards the top of the target (D/xjy.java:203, R17 PH-W1); none without one
         var cardio = HealthData.cardioLoad(t)
         //% "Cardio load"
         var tCardio = qsTrId("id-cardio-load")
         out.push(card("cardioload", tCardio, "ms-monitor_heart", "fitness", HealthText.number(cardio.load || 0), "",
-                      HealthText.cardioTargetText(cardio)))
+                      HealthText.cardioTargetText(cardio), false,
+                      cardio.hasTarget && cardio.high > 0 ? Format.goalFraction(cardio.load || 0, cardio.high) : -1))
         out.push({ type: "settings", key: "settings" })
         if (syncRow.shown)
             out.push({ type: "sync", key: "sync" })

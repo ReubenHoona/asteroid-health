@@ -98,7 +98,22 @@ function outroLine(date) {
     return day % 5
 }
 
-/* The ring of the main goal: 0..1, a goal passed fills it */
+/* A distance goal's state as stock words it (D/xmi.java:85-99, R17 PH-W1): the distance still to go in the user's
+ * unit, rounded up to two decimals; below zero "over goal" by its size, zero "Goal met". { state, amount (km or mi),
+ * unit } */
+function distanceGoalState(metres, goal, imperial) {
+    var left = distance(goal, imperial).value - distance(metres, imperial).value
+    // to a millionth of the unit first: a value such as 4.53 is not ceiled to 4.54 by a binary fraction
+    var c = Math.ceil(Math.round(left * 1e6) / 1e4) / 100
+    var unit = distance(0, imperial).unit
+    if (c < 0)
+        return { state: "over", amount: -c, unit: unit }
+    if (c === 0)
+        return { state: "met", amount: 0, unit: unit }
+    return { state: "left", amount: c, unit: unit }
+}
+
+/* The ring of the main goal (R17 PH-W1: and of the activity cards): 0..1, a goal passed fills it */
 function goalFraction(steps, goal) {
     return Math.max(0, Math.min(1, steps / Math.max(1, goal)))
 }

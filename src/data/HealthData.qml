@@ -134,6 +134,17 @@ QtObject {
         return { type: Format.goalType(g.type), target: Math.max(1, Number(g.target) || 1) }
     }
 
+    // a metric's daily goal (R17 PH-W1, the Today cards' arcs): steps the step goal, the others sensorlogd's
+    // HealthMetricsLoader.goals() (the phone's values, the defaults where it set none; calories in kcal, distance in
+    // metres)
+    function goalOf(type) {
+        var t = Format.goalType(type)
+        if (t === "steps")
+            return stepGoal
+        var g = metricsLoader.goals()
+        return Math.max(1, Number(g ? g[t] : 0) || 1)
+    }
+
     // a day's longest inactive span (R5 E-21, stock's "Most inactive today"): { startMs, endMs, minutes } (minutes 0:
     // none), cached until the files change
     function inactiveOf(date) {
