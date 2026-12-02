@@ -136,7 +136,8 @@ HealthPage {
         caption: qsTrId("id-best-day")
         value: page.best.day ? HealthText.number(page.best.day.steps) : HealthText.none
         valueColor: page.tones.main
-        note: page.best.day ? page.best.day.date.toLocaleDateString(Qt.locale(), "dddd d MMM") : ""
+        // R22-C (p-l10n WO-10): the day in the locale's order (HealthText.longDayText), not a fixed "dddd d MMM"
+        note: page.best.day ? HealthText.longDayText(page.best.day.date) : ""
         noteBottom: page.best.day ? HealthText.distanceText(page.best.day.distanceM) : ""
     }
     StatBlock {

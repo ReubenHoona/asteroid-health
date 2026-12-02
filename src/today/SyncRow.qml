@@ -34,7 +34,10 @@ Column {
         request.value = event + "@" + Date.now()
     }
 
-    // aibv.w: the time on the same day, the month and day within a year, the date before
+    // aibv.w: the time on the same day, the month and day within a year, the date before. R22-C (p-l10n WO-10): the
+    // date by ICU as stock (D/aibv.java:8970-8986: DateFormat.getInstanceForSkeleton("MMMMd"); over a year aibv.C():
+    // FormatStyle.MEDIUM, the skeleton "yMMMd"), so every locale's order and words ("24 November", "November 24",
+    // "11月24日", "24. listopadu")
     function whenText(ms, nowDate) {
         if (!(ms > 0))
             //% "- -"
@@ -44,12 +47,7 @@ Column {
         var days = Math.round((dayStart(nowDate) - dayStart(at)) / 86400000)
         if (days <= 0)
             return TimeFormat.time(at)
-        var l = Qt.locale()
-        if (days > 365)
-            return l.toString(at, l.dateFormat(Locale.ShortFormat))
-        // the month and day in the locale's order (the skeleton MMMMd)
-        var dayFirst = l.dateFormat(Locale.LongFormat).search(/d/) < l.dateFormat(Locale.LongFormat).search(/M/)
-        return l.toString(at, dayFirst ? "d MMMM" : "MMMM d")
+        return TimeFormat.date(at, days > 365 ? "yMMMd" : "MMMMd")
     }
 
     readonly property string stateText: syncing

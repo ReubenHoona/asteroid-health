@@ -164,9 +164,9 @@ Item {
             var y = row.whenText(new Date(2026, 10, 24, 22, 0).getTime(), now)
             var dayFirst = Qt.locale().dateFormat(Locale.LongFormat).search(/d/) < Qt.locale().dateFormat(Locale.LongFormat).search(/M/)
             compare(y, dayFirst ? "24 November" : "November 24")
-            // more than a year: the short date
+            // more than a year: stock's medium date (D/aibv.java:110 C(): FormatStyle.MEDIUM; R22-C: ICU's "yMMMd")
             var old = new Date(2025, 5, 2, 9, 0)
-            compare(row.whenText(old.getTime(), now), Qt.locale().toString(old, Qt.locale().dateFormat(Locale.ShortFormat)))
+            compare(row.whenText(old.getTime(), now), TimeFormat.date(old, "yMMMd"))
         }
 
         // R5 E-35: the phone's units, not the watch's language

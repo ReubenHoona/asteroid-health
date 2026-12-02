@@ -876,7 +876,8 @@ Item {
             var bd = byName(page, "stepsBestDay")
             compare(bd.captionLabel.text, "Best day")
             compare(bd.valueLabel.text, HealthText.number(bestSteps))
-            compare(bd.noteLabel.text, dayOf(bestAgo).toLocaleDateString(Qt.locale(), "dddd d MMM"))
+            // R22-C (p-l10n WO-10): the locale's order for the weekday, day and month
+            compare(bd.noteLabel.text, TimeFormat.date(dayOf(bestAgo), "MMMEEEEd"))
             verify(bd.noteLabel.text.length > 4)
             var bh = byName(page, "stepsBestHour")
             compare(bh.captionLabel.text, "Best hour")

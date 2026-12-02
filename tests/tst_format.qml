@@ -234,7 +234,9 @@ TestCase {
         compare(HealthText.dayText(new Date(2026, 10, 12, 12), today), "Yesterday")
         compare(HealthText.dayText(new Date(2026, 10, 10, 12), today), new Date(2026, 10, 10).toLocaleDateString(Qt.locale(), "dddd"))
         compare(HealthText.weekText(today, today), "Last 7 days")
-        verify(HealthText.weekText(new Date(2026, 10, 9, 12), today).indexOf(" - ") > 0)
+        // R22-C (p-l10n WO-10): ICU's interval of the week's first and last day (tst_r22c_dates has the locales)
+        var w = HealthText.weekText(new Date(2026, 10, 9, 12), today)
+        verify(w.length > 4 && w.indexOf(" - ") < 0 && w.indexOf("9") >= 0, w)
     }
 
     function test_age() {

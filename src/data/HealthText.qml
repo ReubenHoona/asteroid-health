@@ -7,6 +7,7 @@ pragma Singleton
 
 import QtQuick
 import org.asteroid.controls
+import org.asteroid.utils
 
 import "HealthStats.js" as Stats
 import "HealthFormat.js" as Format
@@ -14,7 +15,9 @@ import "HealthFormat.js" as Format
 /*
  * The words of the Health screens that depend on a number: stock's wording (the strings of the
  * Fitbit app of CP3A, cited per text), in the user's language, and times in the user's 12 or
- * 24 hour format (TimeFormat, health-fitness-13).
+ * 24 hour format (TimeFormat, health-fitness-13). R22-C (p-l10n WO-10): dates in the locale's own order from ICU
+ * skeletons (TimeFormat.date, DateFormat.formatRange: qml-asteroid's, as stock's DateFormat.getInstanceForSkeleton and
+ * DateUtils), never a fixed "d MMM".
  */
 QtObject {
     readonly property var locale: Qt.locale()
@@ -188,7 +191,8 @@ QtObject {
         return qsTrId("id-duration-hr-min").arg(hm.hours).arg(hm.minutes)
     }
 
-    // 'Today', 'Yesterday', the weekday of this week, else "Mon 3 Nov"
+    // 'Today', 'Yesterday', the weekday of this week, else the date as stock writes a day (D/aibv.java D(): the skeleton
+    // "MMMEd": "Mon 3 Nov" in en_GB, "Mon, Nov 3" in en_US, "11月3日(月)" in ja)
     function dayText(d, today) {
         switch (Stats.dayKind(d, today)) {
         case 0:
@@ -198,10 +202,16 @@ QtObject {
             //% "Yesterday"
             return qsTrId("id-yesterday")
         case 2: case 3: case 4: case 5: case 6:
-            return d.toLocaleDateString(locale, "dddd")
+            return TimeFormat.date(d, "EEEE")
         default:
-            return d.toLocaleDateString(locale, "ddd d MMM")
+            return TimeFormat.date(d, "MMMEd")
         }
+    }
+
+    // a day with its full weekday, in the locale's order (the skeleton "MMMEEEEd": "Monday 3 Nov" in en_GB, "Monday,
+    // Nov 3" in en_US): the Steps page's best day
+    function longDayText(d) {
+        return TimeFormat.date(d, "MMMEEEEd")
     }
 
     // M4 WO-13: the Skin temp variation card's word for its state (stock aanu.java e(): 'In range' 0x7f1409bc,
@@ -257,11 +267,12 @@ QtObject {
         return Format.skinTempDelta(c, fahrenheit).toLocaleString(locale, "f", 1) + (fahrenheit ? "°F" : "°C")
     }
 
-    // a week: 'Last 7 days' when it ends today
+    // a week: 'Last 7 days' when it ends today, else its first and last day as a range in the locale's way (ICU's
+    // interval format, as stock's DateUtils.formatDateRange: "3–9 Nov", "Oct 28 – Nov 3", "11月3日～9日")
     function weekText(end, today) {
         if (Stats.daysBetween(end, today) === 0)
             //% "Last 7 days"
             return qsTrId("id-last-7-days")
-        return Stats.addDays(end, -6).toLocaleDateString(locale, "d MMM") + " - " + end.toLocaleDateString(locale, "d MMM")
+        return DateFormat.formatRange(Stats.addDays(end, -6), end, "MMMd", TimeFormat.locale ? TimeFormat.locale.name : "")
     }
 }
