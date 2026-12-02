@@ -153,7 +153,7 @@ function hourlyState(hoursMet, hoursTotal) {
 }
 
 /* A distance in metres as { value, unit, miles }: kilometres with two decimals, or miles with two
- * (imperial: the locale's measurement system is not metric) */
+ * (imperial: HealthText.imperial, qml-asteroid's UnitSystem) */
 function distance(metres, imperial) {
     var m = Math.max(0, metres || 0)
     if (imperial)

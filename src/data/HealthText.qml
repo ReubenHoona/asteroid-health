@@ -7,7 +7,6 @@ pragma Singleton
 
 import QtQuick
 import org.asteroid.controls
-import Nemo.Configuration
 
 import "HealthStats.js" as Stats
 import "HealthFormat.js" as Format
@@ -165,16 +164,13 @@ QtObject {
         return ""
     }
 
-    // the distance with its unit: the phone's unit system (R5 E-35; stock takes the account's units, not the
-    // watch's language), which asteroid-btsyncd keeps at settings/imperial-units; unset: the locale's
+    // the distance with its unit: qml-asteroid's UnitSystem, the rule of every app (R20-B): the phone's unit system
+    // (R5 E-35; asteroid-btsyncd keeps it at settings/imperial-units), else the time zone's country, else the
+    // language's region; imperial for US, LR and MM only, as stock (the account's units, else the locale's country)
     function distanceText(metres) {
         return Format.distanceText(metres, imperial, locale)
     }
-    property ConfigurationValue _units: ConfigurationValue {
-        key: "/org/asteroidos/settings/imperial-units"
-        defaultValue: Qt.locale().measurementSystem !== Locale.MetricSystem
-    }
-    readonly property bool imperial: _units.value === true || _units.value === "true"
+    readonly property bool imperial: UnitSystem.imperial()
 
     // "7 hr 12 min", "7 hr", "45 min"
     function durationText(minutes) {
