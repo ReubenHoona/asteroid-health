@@ -95,7 +95,12 @@ Item {
             var hr = r[8]
             compare(hr.key, "heartrate")
             compare(hr.value, "- -")
-            compare(hr.subtitle, "No recent heart rate")
+            // R19 PH-W3: without a reading stock's card has "- -" and nothing under it: no zone chip, no arc
+            // (D/ydl.java:605-608, :666-667; the page keeps "No recent heart rate")
+            compare(hr.subtitle, "")
+            compare(hr.badge, "")
+            compare(hr.segments.length, 0)
+            compare(hr.marker, -1)
             if (empty) {
                 compare(r[9].value, "- -")                                  // resting heart rate
                 compare(r[10].value, "No data yet")                         // sleep (R5 E-22: stock's card)
@@ -112,6 +117,8 @@ Item {
                 compare(r[11].key, "skintemp")                              // M4 WO-13: no night yet
                 compare(r[11].value, "Wear your watch to sleep")
                 compare(r[11].subtitle, "")
+                compare(r[11].segments.join(" "), "false false false")      // R19 PH-W3: the range arc, unlit
+                compare(r[11].marker, -1)
             } else {
                 compare(r[11].value, "In range")                            // the stale fixture has the nights
             }

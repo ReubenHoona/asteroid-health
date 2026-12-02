@@ -51,6 +51,9 @@ Item {
         }
     }
 
+    // R19 PH-W3: cards made alone by a test, off the screen (never in the screen's text checks)
+    Item { id: bench; x: 400; width: 384; height: 384 }
+
     ConfigurationValue { id: goalKey; key: "/org/asteroidos/ux/steps-goal"; defaultValue: 10000 }
     ConfigurationValue { id: use12h; key: "/org/asteroidos/settings/use-12h-format"; defaultValue: true }
     ConfigurationValue { id: openKey; key: "/org/asteroidos/health/ui/open"; defaultValue: "" }
@@ -351,9 +354,11 @@ Item {
                 verify(Math.abs(r[12].progress - Math.min(1, (cardio.load || 0) / cardio.high)) < 1e-9)
             else
                 compare(r[12].progress, -1)
-            // the other cards have no ring
+            // the other cards have no ring (R19 PH-W3: the heart rate card's arc is a range arc, not a ring)
             compare(r[6].progress, -1)
             compare(r[8].progress, -1)
+            compare(r[6].segments.length, 0)
+            compare(r[1].segments.length, 0)
             verify(s.azm > 0)
             // R17 PH-W1: the card says the day's AZM against the daily goal; the weekly text is on the AZM page
             compare(r[5].subtitle, s.azm === 22 ? "Goal met"
@@ -368,7 +373,8 @@ Item {
             compare(r[7].subtitle, s.hoursMet >= 9 ? "Completed today" : s.hoursMet + " of 9 hr")
             compare(r[8].value, "100")
             compare(r[8].unit, "bpm")
-            compare(r[8].subtitle, "5 min ago")
+            // R19 PH-W3: under the reading stock's zone chip (D/ydl.java:607-622: the zone's name), not its age
+            compare(r[8].subtitle, ["Light", "Moderate", "Vigorous", "Peak"][HealthData.metrics.zoneForBpm(100)])
             compare(r[9].value, "52")
             compare(r[10].value, "7 hr")
             compare(r[10].subtitle, "Good")
@@ -380,6 +386,10 @@ Item {
             compare(r[11].unit, "")
             compare(r[11].textValue, true)
             compare(r[11].icon, "eos-health-skintemp")
+            // R19 PH-W3: the range arc round the thermometer: the middle third lit, the night's place in it
+            compare(r[11].segments.join(" "), "false true false")
+            fuzzyCompare(r[11].marker, 1 / 3 + (0.31 + 0.6) / 1.2 / 3, 1e-6)
+            colorIs(r[11].segmentColor, "#54D071")
             // stock's categories: FITNESS, HEALTH, WELLNESS (health-fitness-20)
             var cats = page.rows.filter(function(x) { return x.type === "card" }).map(function(x) { return x.category })
             compare(cats.join(" "), "fitness fitness fitness fitness fitness fitness fitness health health wellness health fitness")
@@ -503,6 +513,10 @@ Item {
             var want = { steps: "#43DCD0", energy: "#43DCD0", distance: "#43DCD0", floors: "#43DCD0", azm: "#43DCD0",
                          exercise: "#43DCD0", hourly: "#43DCD0", heartrate: "#2BC7F7", resting: "#2BC7F7", sleep: "#D8B9FF",
                          skintemp: "#2BC7F7", cardioload: "#43DCD0" }
+            // R19 PH-W3: a range arc tints its icon in the arc's colour (D/pqs.java b(): the icon's tint is the arc's):
+            // the heart in its zone's (the fixture's 100 bpm is Light: the HEALTH blue), the thermometer in range green
+            want.heartrate = ["#2BC7F7", "#54D071", "#FFBA2B", "#E46962"][HealthData.metrics.zoneForBpm(100)]
+            want.skintemp = "#54D071"
             for (var key in want) {
                 rowItem(page, key)
                 var card = byName(page, "card-" + key)
@@ -533,6 +547,152 @@ Item {
             colorIs(HealthPalette.track, "#2D3130")
             colorIs(HealthPalette.label, "#BEC8C6")
             colorIs(HealthPalette.text, "#DADCE0")
+        }
+
+        // R19 PH-W3: the segments of a range arc on a card (stock's frame, D/pqs.java:18-19 and :472: 288 degrees from
+        // 126, the gap at the bottom), each lit in `lit` or the track (lighter than the card)
+        function checkSegments(card, lit, colour) {
+            for (var i = 0; i < lit.length; i++) {
+                var seg = byName(card, "cardSegment" + i)
+                verify(seg, "segment " + i)
+                verify(seg.visible, "segment " + i + " shown")
+                // unlit: stock's range track, surfaceContainerHigh (D/twc.java:76), seen on the card
+                colorIs(seg.color, lit[i] ? colour : String(Theme.color.surfaceContainerHigh))
+            }
+            verify(!byName(card, "cardSegment" + lit.length), "no segment " + lit.length)
+            verify(String(Theme.color.surfaceContainerHigh) !== String(card.containerColor))
+            compare(byName(card, "cardSegment0").startAngle, 126)
+            var last = byName(card, "cardSegment" + (lit.length - 1))
+            fuzzyCompare(last.startAngle + last.sweepAngle, 126 + 288, 1e-6)
+            // a gap between the segments, none at the arc's two ends
+            for (var k = 1; k < lit.length; k++) {
+                var a = byName(card, "cardSegment" + (k - 1)), b = byName(card, "cardSegment" + k)
+                verify(b.startAngle - (a.startAngle + a.sweepAngle) > 3, "gap " + k)
+            }
+            // no goal ring under a range arc
+            verify(!byName(card, "cardRing").visible)
+        }
+
+        // the marker's centre on the ring at `at` (0..1) of the arc, white, the card's colour cut round it
+        function checkMarker(card, at) {
+            var mk = byName(card, "cardMarker")
+            verify(mk.visible, "marker shown")
+            colorIs(mk.color, "#ffffff")
+            var icon = byName(card, "cardIcon")
+            var c = mk.mapToItem(icon, mk.width / 2, mk.height / 2)
+            var angle = (126 + 288 * at) * Math.PI / 180
+            var r = icon.width / 2 - Theme.dp(1)
+            verify(Math.abs(c.x - (icon.width / 2 + r * Math.cos(angle))) < 1, "marker x " + c.x)
+            verify(Math.abs(c.y - (icon.height / 2 + r * Math.sin(angle))) < 1, "marker y " + c.y)
+            colorIs(byName(card, "cardMarkerCut").color, String(card.containerColor))
+        }
+
+        // R19 PH-W3: stock's heart rate card (D/ydl.java:631-685): 4 segments round the heart lit up to the reading's
+        // zone in the zone's colour, the reading's place on them, the heart in that colour, and the zone chip
+        function test_3a_heartZoneArc() {
+            var page = todayPage()
+            var row = page.rows[8]
+            compare(row.key, "heartrate")
+            // the fixture's latest reading (100 bpm, 5 minutes ago): the zone is sensorlogd's own (zoneForBpm)
+            var zone = HealthData.metrics.zoneForBpm(100)
+            var rest = HealthData.metrics.restingHr(), max = HealthData.metrics.maxHr()
+            verify(rest > 30 && max > rest + 50, rest + " " + max)
+            var reserve = max - rest
+            var starts = [rest, rest + 0.40 * reserve, rest + 0.60 * reserve, rest + 0.85 * reserve, max]
+            var lit = [0, 1, 2, 3].map(function (i) { return i <= zone })
+            compare(row.segments.join(" "), lit.join(" "))
+            fuzzyCompare(row.marker, (zone + (100 - starts[zone]) / (starts[zone + 1] - starts[zone])) / 4, 1e-9)
+            var colours = ["#2BC7F7", "#54D071", "#FFBA2B", "#E46962"]
+            var on = ["#001F2D", "#002110", "#271900", "#410E0B"]
+            colorIs(row.segmentColor, colours[zone])
+            compare(row.badge, ["HEART_RATE_ZONE_LIGHT", "HEART_RATE_ZONE_MODERATE", "HEART_RATE_ZONE_VIGOROUS",
+                                "HEART_RATE_ZONE_PEAK"][zone])
+            rowItem(page, "heartrate")
+            var card = byName(page, "card-heartrate")
+            verify(card)
+            checkSegments(card, lit, colours[zone])
+            checkMarker(card, row.marker)
+            colorIs(iconOf(card).color, colours[zone])
+            // the chip: the zone's name on the zone's colour, its text in the zone's "on" colour (vaa.y)
+            var chip = byName(card, "cardBadge")
+            verify(chip.visible)
+            colorIs(chip.color, colours[zone])
+            compare(chip.radius, Theme.dp(10))
+            var text = byName(card, "cardBadgeText")
+            compare(text.text, ["Light", "Moderate", "Vigorous", "Peak"][zone])
+            colorIs(text.color, on[zone])
+            verify(chip.width >= text.implicitWidth + 2 * Theme.dp(4) - 0.5)
+            // no plain subtitle besides the chip
+            verify(!byName(card, "cardSubtitle").visible)
+            verify(checkTexts(page, "today-heart-zone", true) > 0)
+            shot("today-heart-zone")
+            // the zone colours (stock's ProtectedColors heartRateZone*, D/usn.java:287)
+            for (var i = 0; i < 4; i++) {
+                colorIs(HealthPalette.zones[i], colours[i])
+                colorIs(HealthPalette.zoneTexts[i], on[i])
+            }
+        }
+
+        // R19 PH-W3: the skin temp card's range arc: the fixture's morning in range (+0.31 of -0.6..+0.6)
+        function test_3b_skinTempArc() {
+            var page = todayPage()
+            rowItem(page, "skintemp")
+            var card = byName(page, "card-skintemp")
+            verify(card)
+            checkSegments(card, [false, true, false], "#54D071")
+            checkMarker(card, 1 / 3 + (0.31 + 0.6) / 1.2 / 3)
+            // a card without a badge keeps its plain subtitle ("Last sleep session")
+            verify(!byName(card, "cardBadge").visible)
+            compare(byName(card, "cardSubtitle").text, "Last sleep session")
+            colorIs(HealthPalette.skinTempBelow, "#90BAFF")
+            colorIs(HealthPalette.skinTempInRange, "#54D071")
+            colorIs(HealthPalette.skinTempAbove, "#FFBA2B")
+            shot("today-skintemp-arc")
+        }
+
+        // R19 PH-W3: a card in each arc mode, from the card alone: every zone, a side of the skin range, no arc
+        function test_3c_cardArcModes() {
+            var c = Qt.createComponent(Qt.resolvedUrl("../src/ui/MetricCard.qml"))
+            compare(c.status, Component.Ready, c.errorString())
+            var made = []
+            function make(props) {
+                var card = c.createObject(bench, props)
+                verify(card)
+                made.push(card)
+                wait(50)
+                return card
+            }
+            var colours = ["#2BC7F7", "#54D071", "#FFBA2B", "#E46962"]
+            var names = ["HEART_RATE_ZONE_LIGHT", "HEART_RATE_ZONE_MODERATE", "HEART_RATE_ZONE_VIGOROUS", "HEART_RATE_ZONE_PEAK"]
+            try {
+                for (var z = 0; z < 4; z++) {
+                    var lit = [0, 1, 2, 3].map(function (i) { return i <= z })
+                    var card = make({ width: 300, title: "Heart rate", iconName: "eos-health-heart", category: "health",
+                                      value: "120", unit: "bpm", subtitle: "Zone", segments: lit,
+                                      segmentColor: colours[z], iconColor: colours[z], marker: (z + 0.5) / 4,
+                                      badge: names[z] })
+                    checkSegments(card, lit, colours[z])
+                    checkMarker(card, (z + 0.5) / 4)
+                    colorIs(byName(card, "cardBadge").color, colours[z])
+                    colorIs(byName(card, "cardBadgeText").color, HealthPalette.zoneTexts[z])
+                }
+                // a discrete arc (stock vhv: above the range): no marker, the plain icon colour
+                var above = make({ width: 300, title: "Skin temp variation", category: "health", value: "Above range",
+                                   textValue: true, subtitle: "Last sleep session", segments: [false, false, true],
+                                   segmentColor: "#FFBA2B" })
+                checkSegments(above, [false, false, true], "#FFBA2B")
+                verify(!byName(above, "cardMarker").visible)
+                colorIs(iconOf(above).color, "#2BC7F7")
+                // no arc: the icon alone, no segment, no chip for an empty or DEFAULT badge
+                var plain = make({ width: 300, title: "Heart rate", category: "health", value: "- -", subtitle: "",
+                                   badge: "DEFAULT" })
+                verify(!byName(plain, "cardSegment0"))
+                verify(!byName(plain, "cardMarker").visible)
+                verify(!byName(plain, "cardBadge").visible)
+            } finally {
+                for (var k = 0; k < made.length; k++)
+                    made[k].destroy()
+            }
         }
 
         function test_4_scrollList() {

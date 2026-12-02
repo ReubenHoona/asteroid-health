@@ -37,10 +37,17 @@ Item {
     readonly property var rows: build(HealthData.version)
     readonly property alias list: list
 
-    function card(key, title, icon, category, value, unit, subtitle, textValue, progress) {
+    // a card's row; R19 PH-W3: `arc` (optional) gives a range arc instead of the ring: { segments, segmentColor, marker,
+    // iconColor, badge } (MetricCard's)
+    function card(key, title, icon, category, value, unit, subtitle, textValue, progress, arc) {
+        var tones = HealthPalette.category(category)
+        arc = arc || {}
         return { type: "card", key: key, title: title, icon: icon, category: category, value: value,
                  unit: unit, subtitle: subtitle, textValue: textValue === true,
-                 progress: progress === undefined ? -1 : progress }
+                 progress: progress === undefined ? -1 : progress,
+                 segments: arc.segments || [], segmentColor: arc.segmentColor || tones.main,
+                 marker: arc.marker === undefined ? -1 : arc.marker, iconColor: arc.iconColor || tones.main,
+                 badge: arc.badge || "" }
     }
 
     function build(version) {
@@ -78,8 +85,6 @@ Item {
         var tHeart = qsTrId("id-heart-rate")
         //% "bpm"
         var uBpm = qsTrId("id-bpm")
-        //% "No recent heart rate"
-        var sNoHr = qsTrId("id-no-recent-hr")
         //% "Resting heart rate"
         var tResting = qsTrId("id-resting-heart-rate")
         //% "Sleep"
@@ -127,11 +132,23 @@ Item {
                       HealthText.hourlyText(s.hoursMet || 0, s.hoursTotal || 0)))
 
         // the latest reading, if it is not older than two hours (stock: 'No heart rate data has been
-        // collected in the last 2 hrs.', 'No recent heart rate')
+        // collected in the last 2 hrs.', 'No recent heart rate'). R19 PH-W3, stock's card (D/ydl.java:600-685): with a
+        // reading the zone's chip (Light, Moderate, Vigorous or Peak) and 4 segments round the heart lit up to the zone
+        // in its colour, the reading's place on them and the heart in that colour (no arc while the reading is at or
+        // below resting: stock's progress 0); without one "- -" and nothing under it (the decompiled branches read
+        // inverted: the "- -" / "no value" one is the bpm 0 one)
         var fresh = hr.count > 0 && Stats.minutesAgo(hr.latestTime, Date.now() / 1000) <= 120
+        var zone = Format.heartZoneArc(fresh ? hr.latest : 0, HealthData.metrics.restingHr(), HealthData.metrics.maxHr())
+        var zoneArc = { badge: Format.heartZoneBadge(zone.zone) }
+        if (zone.progress > 0) {
+            zoneArc.segments = zone.segments
+            zoneArc.segmentColor = HealthPalette.zones[zone.zone]
+            zoneArc.iconColor = HealthPalette.zones[zone.zone]
+            zoneArc.marker = zone.progress
+        }
         out.push(card("heartrate", tHeart, "eos-health-heart", "health",
                       fresh ? String(hr.latest) : HealthText.none, uBpm,
-                      fresh ? HealthText.ageText(hr.latestTime, Date.now()) : sNoHr))
+                      fresh ? HealthText.zoneName(zone.zone) : "", false, -1, zoneArc))
         out.push(card("resting", tResting, "eos-health-resting", "health",
                       resting > 0 ? String(resting) : HealthText.none, uBpm, ""))
         // stock's Sleep card (aarf.java g(), c()): with a night, the time asleep and its score, a ring of the time
@@ -142,9 +159,15 @@ Item {
                       night.valid ? (night.scoreLabel || "") : HealthText.sleepGoalText(sleepGoal), true,
                       night.valid ? Format.goalFraction(night.main.asleepMin, sleepGoal) : -1))
         // stock's card (acbf.java o(), aanu.java): the morning's variation against the personal range as a word,
-        // "Last sleep session" under it; the thermometer with an arrow up above the range, down below it
+        // "Last sleep session" under it; the thermometer with an arrow up above the range, down below it. R19 PH-W3:
+        // round it stock's three-segment arc (Format.skinTempArc): in range the middle lit green with the night's place
+        // on it (the thermometer green too), above or below the last or the first segment lit
+        var skinArc = Format.skinTempArc(skin)
+        var skinColour = HealthPalette.skinTemp(skinArc.tone)
         out.push(card("skintemp", tSkin, Format.skinTempIcon(skin.state), "health", HealthText.skinTempStateText(skin),
-                      "", Format.skinTempHasValue(skin.state) ? sLastSleep : "", true))
+                      "", Format.skinTempHasValue(skin.state) ? sLastSleep : "", true, skinArc.progress,
+                      { segments: skinArc.segments, segmentColor: skinColour, marker: skinArc.marker,
+                        iconColor: skinArc.marker >= 0 ? skinColour : undefined }))
         // stock's Cardio load card: the day's load, the target under it (R5 E-09); with a target a ring round the icon
         // towards the top of the target (D/xjy.java:203, R17 PH-W1); none without one
         var cardio = HealthData.cardioLoad(t)
@@ -224,6 +247,11 @@ Item {
                     subtitle: row.modelData.subtitle
                     textValue: row.modelData.textValue
                     progress: row.modelData.progress
+                    segments: row.modelData.segments
+                    segmentColor: row.modelData.segmentColor
+                    marker: row.modelData.marker
+                    iconColor: row.modelData.iconColor
+                    badge: row.modelData.badge
                     onClicked: page.opened(row.modelData.key)
                 }
             }

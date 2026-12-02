@@ -304,6 +304,67 @@ function skinTempIcon(state) {
     return "eos-health-skintemp"
 }
 
+/* R19 PH-W3: the arc round the card's thermometer as stock draws it (D/acbf.java:596-623 o(); D/aafz.java): three
+   segments, the personal range the middle one. { segments: 3 booleans (empty: no range arc), tone: "inRange",
+   "aboveRange", "belowRange" or "" (the arc's colour: HealthPalette.skinTemp), marker: 0..1 along the arc (-1: none),
+   progress: 0 for a plain ring (else -1) }
+     in range (aaed)  a range arc: the middle lit, the night's place in the range on it, from a third to two thirds
+                      (|dev - lo| / |hi - lo| * 0.333 + 0.333, clamped); a range that does not hold the value: the
+                      middle lit without a colour or a marker (stock's vhv fallback)
+     above, below     a discrete arc (vhv): the last or the first segment lit (aadx: aafz.c; aadz: aafz.a)
+     calibrating, no data (aaea, aaec; aaeb "Couldn't track")  the three segments unlit (aafz.e)
+     tracking, analyzing (aaef, aady)  stock's empty score arc (aafz.d: via, Loading): a plain ring */
+function skinTempArc(view) {
+    var state = view ? view.state : ""
+    var none = { segments: [], tone: "", marker: -1, progress: -1 }
+    if (state === "tracking" || state === "analyzing")
+        return { segments: [], tone: "", marker: -1, progress: 0 }
+    if (state === "aboveRange")
+        return { segments: [false, false, true], tone: "aboveRange", marker: -1, progress: -1 }
+    if (state === "belowRange")
+        return { segments: [true, false, false], tone: "belowRange", marker: -1, progress: -1 }
+    if (state === "inRange") {
+        var d = Number(view.devC), lo = Number(view.loC), hi = Number(view.hiC)
+        if (!(hi > lo) || !(d >= lo) || !(d <= hi))
+            return { segments: [false, true, false], tone: "", marker: -1, progress: -1 }
+        var at = Math.abs(d - lo) / Math.abs(hi - lo) * (1 / 3) + 1 / 3
+        return { segments: [false, true, false], tone: "inRange", marker: Math.min(2 / 3, Math.max(1 / 3, at)),
+                 progress: -1 }
+    }
+    return { segments: [false, false, false], tone: "", marker: -1, progress: -1 }
+}
+
+/* R19 PH-W3: the arc round the heart rate card's heart as stock draws it (D/ydl.java:631-664; HeartRateZoneConfig
+   D/uib.java:68-87, the zone D/tzc.java:39-43, HeartRateZoneProgress D/uim.java a()). The zone of a reading by the
+   heart rate reserve as sensorlogd counts it (metrics/healthMetrics.cpp zoneForBpm: Light below 40 %, Moderate from
+   40 %, Vigorous from 60 %, Peak from 85 %), the segments lit up to that zone, and the reading's place on the arc:
+   each zone a quarter, at its share of the zone's range (Light from resting, Peak up to the maximum).
+   { zone: 0 Light .. 3 Peak, -1 without a reading; segments: 4 booleans; progress: 0..1 (0: stock draws no arc) } */
+function heartZoneArc(bpm, restingHr, maxHr) {
+    bpm = Number(bpm) || 0
+    if (bpm <= 0)
+        return { zone: -1, segments: [false, false, false, false], progress: 0 }
+    var reserve = Math.max(1, maxHr - restingHr)
+    var starts = [restingHr, restingHr + 0.40 * reserve, restingHr + 0.60 * reserve, restingHr + 0.85 * reserve]
+    var fraction = (bpm - restingHr) / reserve
+    var zone = fraction < 0.40 ? 0 : fraction < 0.60 ? 1 : fraction < 0.85 ? 2 : 3
+    var from = starts[zone]
+    var to = zone < 3 ? starts[zone + 1] : Math.max(maxHr, from + 1)
+    var within = Math.min(1, Math.max(0, (Math.min(Math.max(bpm, restingHr), to) - from) / (to - from)))
+    var segments = []
+    for (var i = 0; i < 4; i++)
+        segments.push(i <= zone)
+    return { zone: zone, segments: segments, progress: (zone + within) / 4 }
+}
+
+/* R19 PH-W3: the chip of the heart rate card (TodayBadgeTypeUiModel HEART_RATE_ZONE_*, D/ydl.java:666-685); "" without
+   a reading (stock's DEFAULT, and no subtitle to draw it on) */
+var HEART_ZONE_BADGES = ["HEART_RATE_ZONE_LIGHT", "HEART_RATE_ZONE_MODERATE", "HEART_RATE_ZONE_VIGOROUS",
+                         "HEART_RATE_ZONE_PEAK"]
+function heartZoneBadge(zone) {
+    return zone >= 0 && zone < 4 ? HEART_ZONE_BADGES[zone] : ""
+}
+
 /* the week's nights with a value, and those in the range: { inRange, total } ("In range this week") */
 function skinTempInRange(week) {
     var total = 0

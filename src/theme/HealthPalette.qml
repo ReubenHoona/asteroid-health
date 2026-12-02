@@ -39,4 +39,33 @@ QtObject {
     function category(name) {
         return name === "health" ? health : name === "wellness" ? wellness : fitness
     }
+
+    // R19 PH-W3: stock's protected colours (their names: ProtectedColors, D/vri.java toString; the values: D/usn.java:287
+    // from D/vrh.java and D/vrg.java). The heart rate zones Light, Moderate, Vigorous, Peak: the zone arc (ArcColor
+    // HEART_RATE_ZONE_*, D/vdu.java:794-) and the zone chip's background (D/aaog.java:1601 e()); zoneTexts: the chip's
+    // text, stock's onHeartRateZone* (:1715 f(); not named "on...": QML takes such a name for a signal handler)
+    readonly property var zones: ["#2BC7F7", "#54D071", "#FFBA2B", "#E46962"]
+    readonly property var zoneTexts: ["#001F2D", "#002110", "#271900", "#410E0B"]
+    // the night's skin temperature against the personal range (ArcColor SKIN_TEMP_BELOW, _IN_RANGE, _ABOVE)
+    readonly property color skinTempBelow: "#90BAFF"
+    readonly property color skinTempInRange: "#54D071"
+    readonly property color skinTempAbove: "#FFBA2B"
+    // the marker of a range arc (D/pqs.java b(): white)
+    readonly property color rangeMarker: "#FFFFFF"
+
+    // the colour of a skin temperature arc by HealthFormat.skinTempArc's tone ("": the category's own)
+    function skinTemp(tone) {
+        return tone === "inRange" ? skinTempInRange : tone === "aboveRange" ? skinTempAbove
+             : tone === "belowRange" ? skinTempBelow : health.main
+    }
+
+    // a Today card's chip by stock's badge type (TodayBadgeTypeUiModel; D/aaog.java:1601 e() the background, :1715 f()
+    // the text): { bg, fg }, or null for none ("", DEFAULT: the subtitle is plain text)
+    function badge(type) {
+        var z = ["HEART_RATE_ZONE_LIGHT", "HEART_RATE_ZONE_MODERATE", "HEART_RATE_ZONE_VIGOROUS",
+                 "HEART_RATE_ZONE_PEAK"].indexOf(type)
+        if (z >= 0)
+            return { bg: zones[z], fg: zoneTexts[z] }
+        return null
+    }
 }

@@ -280,6 +280,84 @@ TestCase {
         compare(HealthText.skinTempExplanation("inRange"), "")
     }
 
+    // R19 PH-W3: stock's heart rate card arc (D/ydl.java:631-685, D/uib.java:68-87, D/tzc.java:39-43). A profile with
+    // a resting 60 and a maximum 180 bpm: the zones start at 108 (40 % of the reserve), 132 (60 %) and 162 (85 %)
+    function test_heartZoneArc() {
+        function arc(bpm) { return F.heartZoneArc(bpm, 60, 180) }
+        function lit(a) { return a.segments.map(function (s) { return s ? 1 : 0 }).join("") }
+        // no reading: no zone, nothing lit, no place on the arc (stock: "- -" and no chip)
+        compare(arc(0).zone, -1)
+        compare(lit(arc(0)), "0000")
+        compare(arc(0).progress, 0)
+        // at or below resting: the Light zone, at the arc's start (stock: progress 0 draws no arc, the chip stays)
+        compare(arc(55).zone, 0)
+        compare(lit(arc(55)), "1000")
+        compare(arc(55).progress, 0)
+        compare(arc(60).progress, 0)
+        // each zone lights the segments up to its own, and the reading sits in its zone's quarter of the arc at its
+        // share of the zone's range (uim.a(): the four zone progresses summed, over 4)
+        compare(arc(84).zone, 0)
+        fuzzyCompare(arc(84).progress, 0.125, 1e-9)
+        compare(arc(107).zone, 0)
+        compare(arc(108).zone, 1)
+        compare(lit(arc(108)), "1100")
+        fuzzyCompare(arc(108).progress, 0.25, 1e-9)
+        fuzzyCompare(arc(120).progress, 0.375, 1e-9)
+        compare(arc(131).zone, 1)
+        compare(arc(132).zone, 2)
+        compare(lit(arc(147)), "1110")
+        fuzzyCompare(arc(147).progress, 0.625, 1e-9)
+        compare(arc(161).zone, 2)
+        compare(arc(162).zone, 3)
+        compare(lit(arc(171)), "1111")
+        fuzzyCompare(arc(171).progress, 0.875, 1e-9)
+        // above the maximum: the end of the arc (stock takes min(bpm, max))
+        compare(arc(200).zone, 3)
+        fuzzyCompare(arc(200).progress, 1, 1e-9)
+        // the zone is sensorlogd's own (metrics/healthMetrics.cpp zoneForBpm): the share of the reserve
+        compare(F.heartZoneArc(100, 52, 180).zone, 0)
+        compare(F.heartZoneArc(104, 52, 180).zone, 1)
+        // the chip of each zone (TodayBadgeTypeUiModel), none without a reading
+        compare(F.heartZoneBadge(-1), "")
+        compare([0, 1, 2, 3].map(F.heartZoneBadge).join(" "),
+                "HEART_RATE_ZONE_LIGHT HEART_RATE_ZONE_MODERATE HEART_RATE_ZONE_VIGOROUS HEART_RATE_ZONE_PEAK")
+        // the zone names as the chip says them (stock getZoneNameStringId: 0x7f14093f, 0x7f140942, 0x7f14094b, 0x7f140945)
+        compare([0, 1, 2, 3].map(HealthText.zoneName).join("|"), "Light|Moderate|Vigorous|Peak")
+    }
+
+    // R19 PH-W3: stock's skin temperature card arc (D/acbf.java:596-623, D/aafz.java): three segments, the range in the
+    // middle; in range a marker at the night's place in it (a third of the arc wide), else the side it is on
+    function test_skinTempArc() {
+        function lit(a) { return a.segments.map(function (s) { return s ? 1 : 0 }).join("") }
+        var inRange = F.skinTempArc({ state: "inRange", devC: 0.31, loC: -0.6, hiC: 0.6 })
+        compare(lit(inRange), "010")
+        compare(inRange.tone, "inRange")
+        fuzzyCompare(inRange.marker, 1 / 3 + 0.91 / 1.2 / 3, 1e-9)
+        compare(inRange.progress, -1)
+        fuzzyCompare(F.skinTempArc({ state: "inRange", devC: -0.6, loC: -0.6, hiC: 0.6 }).marker, 1 / 3, 1e-9)
+        fuzzyCompare(F.skinTempArc({ state: "inRange", devC: 0.6, loC: -0.6, hiC: 0.6 }).marker, 2 / 3, 1e-9)
+        // a range that does not hold the value: the middle lit, no colour, no marker (stock's vhv fallback)
+        var odd = F.skinTempArc({ state: "inRange", devC: 0.7, loC: -0.6, hiC: 0.6 })
+        compare(lit(odd), "010")
+        compare(odd.tone, "")
+        compare(odd.marker, -1)
+        var above = F.skinTempArc({ state: "aboveRange", devC: 1.14, loC: -0.5, hiC: 0.5 })
+        compare(lit(above), "001")
+        compare(above.tone, "aboveRange")
+        compare(above.marker, -1)
+        var below = F.skinTempArc({ state: "belowRange", devC: -0.9, loC: -0.5, hiC: 0.5 })
+        compare(lit(below), "100")
+        compare(below.tone, "belowRange")
+        // no night to show yet: the three segments unlit (aaea, aaec, aaeb)
+        compare(lit(F.skinTempArc({ state: "calibrating", nightsLeft: 2 })), "000")
+        compare(lit(F.skinTempArc({ state: "noData" })), "000")
+        compare(lit(F.skinTempArc(undefined)), "000")
+        // tracking and analyzing: stock's empty score arc (via, Loading: aafz.d), a plain ring
+        compare(F.skinTempArc({ state: "tracking" }).segments.length, 0)
+        compare(F.skinTempArc({ state: "tracking" }).progress, 0)
+        compare(F.skinTempArc({ state: "analyzing" }).progress, 0)
+    }
+
     function test_weather() {
         compare(F.weatherIcon(800), "ios-sunny-outline")
         compare(F.weatherIcon(801), "ios-partly-sunny-outline")

@@ -145,6 +145,26 @@ QtObject {
         return TimeFormat.time(new Date(timeSec * 1000))
     }
 
+    // R19 PH-W3: a heart rate zone's name, 0 Light .. 3 Peak, as the Today card's chip says it (stock
+    // HeartRateZone.getZoneNameStringId: 0x7f14093f, 0x7f140942, 0x7f14094b, 0x7f140945; the heart rate page's ids)
+    function zoneName(zone) {
+        switch (zone) {
+        case 0:
+            //% "Light"
+            return qsTrId("id-zone-light")
+        case 1:
+            //% "Moderate"
+            return qsTrId("id-zone-moderate")
+        case 2:
+            //% "Vigorous"
+            return qsTrId("id-zone-vigorous")
+        case 3:
+            //% "Peak"
+            return qsTrId("id-zone-peak")
+        }
+        return ""
+    }
+
     // the distance with its unit: the phone's unit system (R5 E-35; stock takes the account's units, not the
     // watch's language), which asteroid-btsyncd keeps at settings/imperial-units; unset: the locale's
     function distanceText(metres) {
