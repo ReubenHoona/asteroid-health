@@ -7,6 +7,7 @@ import QtQuick
 import org.asteroid.controls
 
 import "../data"
+import "../data/HealthFormat.js" as Format
 import "../theme"
 import "../ui"
 
@@ -84,7 +85,12 @@ HealthPage {
         note: page.valid ? (page.night.scoreLabel || "") :
             //% "No data yet"
             qsTrId("id-no-data-yet")
-        noteBottom: HealthText.sleepGoalText(HealthData.sleepGoalOf(page.night))
+        // R22-C (R19-C goalchip): with a night stock's goal chip under it, "Goal met" or "Goal not met" in its badge's
+        // colours (SleepDetailsViewModel's "Sleep duration" card: D/zni.java:672-692, the time asleep against the goal);
+        // without one the goal it would be held against (R5 E-22: "Goal: %1$s", D/aarf.java:441)
+        badge: page.valid ? Format.sleepGoalBadge(page.main.asleepMin, HealthData.sleepGoalOf(page.night)) : ""
+        badgeText: page.valid ? HealthText.sleepGoalChipText(badge) : ""
+        noteBottom: page.valid ? "" : HealthText.sleepGoalText(HealthData.sleepGoalOf(page.night))
     }
 
     // bedtime and wake-up time, in the user's 12 or 24 hour format (health-fitness-13)

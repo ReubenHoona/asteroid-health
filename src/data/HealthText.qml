@@ -123,6 +123,17 @@ QtObject {
         return qsTrId("id-sleep-goal").arg(durationText(minutes))
     }
 
+    // R22-C (R19-C goalchip): the Sleep page's goal chip by its badge (Format.sleepGoalBadge; D/zni.java:672-692)
+    function sleepGoalChipText(badge) {
+        if (badge === "GOAL_MET")
+            return qsTrId("id-goal-met")
+        if (badge === "SLEEP_GOAL_NOT_MET")
+            //% "Goal not met"
+            return qsTrId("id-sleep-goal-not-met")
+        //% "No goal set"
+        return qsTrId("id-sleep-no-goal")
+    }
+
     // Hourly activity's subtitle: '%1$d of %2$d hr' / 'Completed today' (0x7f140c82)
     function hourlyText(met, total) {
         var h = Format.hourlyState(met, total)

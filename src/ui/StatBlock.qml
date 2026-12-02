@@ -24,9 +24,16 @@ Column {
     // the value is a sentence (a state: "Wear your watch to sleep"), not a number: it wraps inside the round screen's
     // safe width, centred, as stock's cards' text does
     property bool textValue: false
+    // R22-C: a chip under the note, in a badge's colours (HealthPalette.badge: stock's TodayBadgeTypeUiModel, drawn by
+    // D/vaa.java:3191-3241 y(): 10 dp corners, 4 dp each side, as MetricCard's); none without a text or a known badge
+    property string badge: ""
+    property string badgeText: ""
+    readonly property var badgeColors: HealthPalette.badge(badge)
     readonly property alias valueLabel: valueText
     readonly property alias captionLabel: captionText
     readonly property alias noteLabel: noteText
+    readonly property alias badgeChip: chip
+    readonly property alias badgeLabel: chipText
     width: parent ? parent.width : Theme.dp(180)
     spacing: Theme.dp(4)
 
@@ -73,6 +80,28 @@ Column {
         text: block.note
         role: "bodySmall"
         color: Theme.color.onSurfaceVariant
+    }
+    Rectangle {
+        id: chip
+        objectName: "statBadge"
+        visible: block.badgeText !== "" && !!block.badgeColors
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(block.width, chipText.implicitWidth + 2 * Theme.dp(4))
+        height: chipText.height
+        radius: Theme.dp(10)
+        color: block.badgeColors ? block.badgeColors.bg : "transparent"
+        Label {
+            id: chipText
+            objectName: "statBadgeText"
+            x: Theme.dp(4)
+            width: parent.width - 2 * Theme.dp(4)
+            horizontalAlignment: Text.AlignHCenter
+            text: block.badgeText
+            role: "bodySmall"
+            color: block.badgeColors ? block.badgeColors.fg : Theme.color.onSurfaceVariant
+            elide: Text.ElideRight
+            maximumLineCount: 1
+        }
     }
     Label {
         width: parent.width

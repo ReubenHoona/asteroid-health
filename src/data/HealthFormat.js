@@ -494,6 +494,15 @@ function sleepBadge(night) {
     return bands[night.scoreLabel] || ""
 }
 
+/* R22-C (R19-C goalchip): the Sleep page's goal chip (SleepDetailsViewModel's "Sleep duration" card, D/zni.java:672-692):
+   GOAL_MET once the night's time asleep reaches the goal ("Goal met" 0x7f140dbf), else SLEEP_GOAL_NOT_MET ("Goal not
+   met" 0x7f140d01); SLEEP_GOAL_NOT_SET without a goal ("No goal set" 0x7f140cf8) */
+function sleepGoalBadge(asleepMin, goalMin) {
+    if (!(goalMin > 0))
+        return "SLEEP_GOAL_NOT_SET"
+    return (Number(asleepMin) || 0) >= goalMin ? "GOAL_MET" : "SLEEP_GOAL_NOT_MET"
+}
+
 /* Cardio load's: with a target, GOAL_MET while the day's load is inside it, else DEFAULT; none without a target
    (D/xjy.java:145) */
 function cardioBadge(c) {
