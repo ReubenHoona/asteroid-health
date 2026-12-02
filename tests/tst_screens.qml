@@ -12,6 +12,7 @@
 import QtQuick
 import QtTest
 import Nemo.Configuration
+import Nemo.Mce
 import org.asteroid.controls
 
 import "../src/data"
@@ -1368,6 +1369,36 @@ Item {
 
         // A change of the Health profile after the first read is seen on every day HealthData keeps (it
         // keeps the days before yesterday when the files change), not only today's and yesterday's
+        // R19 (c-health R7): the app left open over midnight: when the display comes on on a later day than the data's,
+        // the new day is read (stock's Today follows the date); off and on the same day reads nothing again
+        function test_h_dayChangeWhileOpen() {
+            var page = todayPage()
+            var display = HealthData._display
+            verify(display, "HealthData watches the display")
+            var v = HealthData.version
+            display.state = MceDisplay.DisplayOff
+            display.state = MceDisplay.DisplayOn
+            wait(100)
+            compare(HealthData.version, v)
+            var now = new Date()
+            var todaySteps = HealthText.number(HealthData.stepsOf(HealthData.today))
+            // the data as read before midnight: the list shows that day
+            HealthData.today = Stats.addDays(now, -1)
+            HealthData.version++
+            var yesterdaySteps = HealthText.number(HealthData.stepsOf(Stats.addDays(now, -1)))
+            verify(yesterdaySteps !== todaySteps)
+            tryVerify(function () { return page.rows[1].value === yesterdaySteps }, 3000)
+            v = HealthData.version
+            // the display goes off: nothing yet; it comes on: today's
+            display.state = MceDisplay.DisplayOff
+            wait(100)
+            compare(HealthData.version, v)
+            display.state = MceDisplay.DisplayOn
+            tryVerify(function () { return HealthData.version > v }, 3000)
+            compare(Stats.dayKey(HealthData.today), Stats.dayKey(new Date()))
+            tryVerify(function () { return page.rows[1].value === todaySteps }, 3000)
+        }
+
         function test_g_profileChangeSeenOnEveryDay() {
             var old = Stats.addDays(HealthData.today, -3)
             var h0 = pHeight.value

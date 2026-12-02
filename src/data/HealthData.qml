@@ -6,6 +6,7 @@
 pragma Singleton
 
 import QtQuick
+import Nemo.Mce
 import org.asteroid.sensorlogd
 
 import "HealthStats.js" as Stats
@@ -21,7 +22,9 @@ import "HealthFormat.js" as Format
  *
  * Nothing here runs on a timer. The loaders watch the day files and emit dataChanged() when
  * the daemon writes (a batch of the sensor hub, so a few times an hour at most); pages read
- * again then, and when the app comes to the front (the date may have moved on).
+ * again then, and when the app comes to the front (the date may have moved on). R19 (c-health R7): and when the
+ * display comes on on another day than `today`: a page left open over midnight shows the new day, as stock's Today
+ * does, without a timer (one would not run while the watch sleeps, and the display is off at midnight nearly always).
  */
 QtObject {
     id: data
@@ -74,6 +77,12 @@ QtObject {
     property WorkoutLoader _workoutLoader: WorkoutLoader {
         id: workoutLoader
         onDataChanged: data.touch()
+    }
+    property MceDisplay _display: MceDisplay {
+        onStateChanged: {
+            if (state !== MceDisplay.DisplayOff && Stats.dayKey(new Date()) !== Stats.dayKey(data.today))
+                data.refresh()
+        }
     }
     property Connections _app: Connections {
         target: Qt.application
