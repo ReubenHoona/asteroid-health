@@ -316,22 +316,129 @@ function skinTempIcon(state) {
      tracking, analyzing (aaef, aady)  stock's empty score arc (aafz.d: via, Loading): a plain ring */
 function skinTempArc(view) {
     var state = view ? view.state : ""
-    var none = { segments: [], tone: "", marker: -1, progress: -1 }
+    // R22-C: every state but "in range" with its value is one of stock's discrete segmented arcs (vhv: aafz.e, the
+    // vhv fallback, aadx, aadz), drawn as Exercise days' (discreteSegments); "in range" a range arc (vhz)
     if (state === "tracking" || state === "analyzing")
-        return { segments: [], tone: "", marker: -1, progress: 0 }
+        return { segments: [], tone: "", marker: -1, progress: 0, discrete: false }
     if (state === "aboveRange")
-        return { segments: [false, false, true], tone: "aboveRange", marker: -1, progress: -1 }
+        return { segments: [false, false, true], tone: "aboveRange", marker: -1, progress: -1, discrete: true }
     if (state === "belowRange")
-        return { segments: [true, false, false], tone: "belowRange", marker: -1, progress: -1 }
+        return { segments: [true, false, false], tone: "belowRange", marker: -1, progress: -1, discrete: true }
     if (state === "inRange") {
         var d = Number(view.devC), lo = Number(view.loC), hi = Number(view.hiC)
         if (!(hi > lo) || !(d >= lo) || !(d <= hi))
-            return { segments: [false, true, false], tone: "", marker: -1, progress: -1 }
+            return { segments: [false, true, false], tone: "", marker: -1, progress: -1, discrete: true }
         var at = Math.abs(d - lo) / Math.abs(hi - lo) * (1 / 3) + 1 / 3
         return { segments: [false, true, false], tone: "inRange", marker: Math.min(2 / 3, Math.max(1 / 3, at)),
-                 progress: -1 }
+                 progress: -1, discrete: false }
     }
-    return { segments: [false, false, false], tone: "", marker: -1, progress: -1 }
+    return { segments: [false, false, false], tone: "", marker: -1, progress: -1, discrete: true }
+}
+
+/* R22-C (R19-C rings): stock's goal arc on the Today cards (GoalArcUiModel D/vhw.java, drawn by D/twc.java:202 ->
+   D/spu.java O() -> D/mxq.java cV(), cU()). The arc spans ARC_SWEEP degrees from ARC_START (mxq.cE(.., 0.17f): a gap of
+   17 % of the circle at the bottom, 0 at three o'clock, clockwise), in a 44 dp box with an 8 dp stroke. Its progress is
+   the value over the goal, not capped (vhw.c / vhw.b; 0 for a goal of 0). Drawn (cU's pqd/pqf/pqa/pqb):
+     0              the whole arc in the track colour
+     below 1        the progress from the start in the arc's colour; the rest of the arc in the track colour, with a
+                    hole of the stroke and 3 dp each side round the progress's end (mxq.cG clips it out)
+     1 exactly      the whole arc in the arc's colour
+     above 1        the part past the last whole lap (progress % 1; a whole number: all of it) in the colour past the
+                    goal (overGoalProgress, tertiaryDim) over the whole arc in the arc's colour, the same hole at its end
+   and, from 1, a badge in the gap at the bottom (D/vdn.java, D/spu.java I()): "%dx" (0x7f140083) from 2 to under 10,
+   else a check (attr 0x7f0401a6: gs_fitbit_check_small), in the arc's colour at 1 and the colour past the goal above.
+   goalArc(progress, holeDeg) gives the parts: { lit: { from, sweep, tone } or null, rest: likewise or null, badge: ""
+   "check" or "times", times, badgeTone }, tone "content" (the arc's colour), "track" or "over"; the sweeps here
+   include the round caps (qml-asteroid ProgressArc's measure, as the range arcs: R19 PH-W3); holeDeg the gap seen
+   between the progress's end and the rest (goalArcHole: stock's 3 dp on its 22 dp radius, the same angle on our
+   smaller ring) */
+var ARC_START = 120.6
+var ARC_SWEEP = 298.8
+function goalArcHole() {
+    return (3 / 22) * 180 / Math.PI
+}
+function goalProgress(value, goal) {
+    return goal > 0 ? Math.max(0, Number(value) || 0) / goal : 0
+}
+function goalArc(progress, holeDeg) {
+    var p = Math.max(0, Number(progress) || 0)
+    var out = { lit: null, rest: null, badge: "", times: 0, badgeTone: p > 1 ? "over" : "content" }
+    if (p === 0) {
+        out.rest = { from: ARC_START, sweep: ARC_SWEEP, tone: "track" }
+        return out
+    }
+    var lap = p % 1
+    if (lap === 0)
+        lap = 1
+    out.lit = { from: ARC_START, sweep: ARC_SWEEP * lap, tone: p > 1 ? "over" : "content" }
+    if (lap < 1) {
+        var from = ARC_START + ARC_SWEEP * lap + holeDeg
+        var sweep = ARC_START + ARC_SWEEP - from
+        if (sweep > 0)
+            out.rest = { from: from, sweep: sweep, tone: p < 1 ? "track" : "content" }
+    }
+    if (p >= 1) {
+        if (p >= 2 && p < 10) {
+            out.badge = "times"
+            out.times = Math.floor(p)
+        } else {
+            out.badge = "check"
+        }
+    }
+    return out
+}
+
+/* R22-C: stock's score arc (ScoreArcUiModel D/via.java, D/vdu.java D() -> D/pqx.java, D/pqu.java): the goal arc's frame
+   and hole, its progress capped at 1 (min(c / b, 1)), no badge. Cardio load without a target (D/xjy.java:145
+   via(.., 1.0f, srg.n(load, maxCardioLoad))): the day's load over the maximum cardio load, capped, a maximum of 0 taken
+   as 60 (D/srg.java:1445 n()); the maximum is the account's (Fitbit's servers), unknown here: stock's 60 */
+var CARDIO_MAX_DEFAULT = 60
+function cardioScoreProgress(load, maxLoad) {
+    var max = maxLoad > 0 ? maxLoad : CARDIO_MAX_DEFAULT
+    return Math.max(0, Math.min(1, (Number(load) || 0) / max))
+}
+
+/* R22-C (R19-C days): stock's discrete segmented arc (DiscreteSegmentedArcUiModel D/vhv.java, drawn by D/twc.java:157
+   -> D/spu.java P() -> D/mxq.java cX()): the goal arc's frame (mxq.cF(.., 120.6f, 298.8f)), n segments with
+   0.08433735 of the sweep between them, each lit (the arc's colour) or the track (primaryDim at 24 %), 8 dp; the
+   arc's colour HIGHLIGHT (tertiaryDim) when every segment is lit, else DEFAULT (primaryDim), unless the card names
+   one (vhv's constructor; the skin temp's ArcColor SKIN_TEMP_*); with every segment lit a check at the bottom (cX:
+   attr 0x7f0401a6 in the arc's colour). discreteSegments(n, gapDeg): the segments' { from, sweep } (sweeps with
+   their caps, as goalArc), gapDeg the space seen between two (stock's 0.08433735 of the sweep less its two round
+   caps: discreteGap) */
+var SEGMENT_SPACE = 0.08433735
+// the space seen between two segments at stock's size: the path's space less a round cap at each end (4 dp on the 22 dp
+// radius of the 44 dp box)
+function discreteGap() {
+    return SEGMENT_SPACE * ARC_SWEEP - 2 * (4 / 22) * 180 / Math.PI
+}
+function discreteSegments(n, gapDeg) {
+    var out = []
+    if (!(n > 0))
+        return out
+    var span = (ARC_SWEEP - (n - 1) * gapDeg) / n
+    for (var i = 0; i < n; i++)
+        out.push({ from: ARC_START + i * (span + gapDeg), sweep: span })
+    return out
+}
+function allLit(segments) {
+    if (!segments || segments.length === 0)
+        return false
+    for (var i = 0; i < segments.length; i++)
+        if (!segments[i])
+            return false
+    return true
+}
+
+/* R22-C (R19-C days): the Exercise days card's segments (D/ync.java:257 i(), :85 s()): a lit segment for each day of
+   the week with a workout, then an unlit one for each day still to the goal (none past the goal: more lit segments) */
+function exerciseDaysSegments(done, goal) {
+    var out = []
+    for (var i = 0; i < done; i++)
+        out.push(true)
+    for (var k = done; k < goal; k++)
+        out.push(false)
+    return out
 }
 
 /* R19 PH-W3: the arc round the heart rate card's heart as stock draws it (D/ydl.java:631-664; HeartRateZoneConfig

@@ -113,13 +113,16 @@ Item {
                 compare(r[5].progress, 0)
                 compare(r[4].subtitle, "10 left")
                 compare(r[6].key, "exercise")                               // M4 WO-10: no workout yet
-                compare(r[6].value, "0")
-                compare(r[6].subtitle, "0 of 3 days this week")
+                compare(r[6].value, "0 of 3")                              // R22-C: stock's value and line
+                compare(r[6].subtitle, "Days this week")
+                compare(r[6].segments.join(" "), "false false false")       // R22-C: the discrete arc, unlit
+                compare(r[6].discrete, true)
                 compare(r[7].subtitle, "0 of 9 hr")
                 compare(r[11].key, "skintemp")                              // M4 WO-13: no night yet
                 compare(r[11].value, "Wear your watch to sleep")
                 compare(r[11].subtitle, "")
                 compare(r[11].segments.join(" "), "false false false")      // R19 PH-W3: the range arc, unlit
+                compare(r[11].discrete, true)                              // R22-C: stock's vhv (aafz.e)
                 compare(r[11].marker, -1)
             } else {
                 compare(r[11].value, "In range")                            // the stale fixture has the nights

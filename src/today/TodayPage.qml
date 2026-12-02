@@ -38,16 +38,20 @@ Item {
     readonly property alias list: list
 
     // a card's row; R19 PH-W3: `arc` (optional) gives a range arc instead of the ring: { segments, segmentColor, marker,
-    // iconColor, badge } (MetricCard's)
+    // iconColor, badge } (MetricCard's); R22-C: `discrete` makes the segments stock's discrete segmented arc, `scoreArc`
+    // the ring a score arc (capped, no badge). A goal or score arc's icon is the arc's colour (stock draws the icon
+    // inside the arc, in its colour: D/mxq.java cU() bbm.a(.., d), cX(); HealthPalette.goalArc)
     function card(key, title, icon, category, value, unit, subtitle, textValue, progress, arc) {
         var tones = HealthPalette.category(category)
         arc = arc || {}
+        progress = progress === undefined ? -1 : progress
         return { type: "card", key: key, title: title, icon: icon, category: category, value: value,
                  unit: unit, subtitle: subtitle, textValue: textValue === true,
-                 progress: progress === undefined ? -1 : progress,
+                 progress: progress,
                  segments: arc.segments || [], segmentColor: arc.segmentColor || tones.main,
-                 marker: arc.marker === undefined ? -1 : arc.marker, iconColor: arc.iconColor || tones.main,
-                 badge: arc.badge || "" }
+                 marker: arc.marker === undefined ? -1 : arc.marker,
+                 iconColor: arc.iconColor || (progress >= 0 ? HealthPalette.goalArc : tones.main),
+                 badge: arc.badge || "", discrete: arc.discrete === true, scoreArc: arc.scoreArc === true }
     }
 
     function build(version) {
@@ -74,11 +78,15 @@ Item {
         var tFloors = qsTrId("id-floors")
         //% "Active Zone Minutes"
         var tAzm = qsTrId("id-azm")
-        //% "Exercise days"
-        var tExercise = qsTrId("id-exercise-days")
-        //% "%1 of %2 days this week"
-        //: %1 is the days of this week with a workout, %2 the goal (3); stock plurals 0x7f12005c
-        var sExercise = qsTrId("id-exercise-days-week")
+        // R22-C (R19-C days): stock's Exercise days card (D/ync.java:253-258 i()): "Exercise" (0x7f140dee), its value
+        // "%1$d of %2$d" (0x7f140dda), "Days this week" (0x7f140db5) under it
+        //% "Exercise"
+        var tExercise = qsTrId("id-exercise-card")
+        //% "%1 of %2"
+        //: %1 is the days of this week with a workout, %2 the goal (3); stock 0x7f140dda
+        var vExercise = qsTrId("id-exercise-days-of")
+        //% "Days this week"
+        var sExercise = qsTrId("id-days-this-week")
         //% "Hourly activity"
         var tHourly = qsTrId("id-hourly-activity")
         //% "Heart rate"
@@ -111,11 +119,14 @@ Item {
         // stock's activity cards (R17 PH-W1): a ring of the day's value against the metric's own goal round the icon
         // (vhw: D/acbf.java:122 steps, D/ync.java:420 calories, D/xmi.java:84 distance, D/ync.java:158 floors,
         // D/ydl.java:158 AZM) and "N left", "Goal met" or "N over goal" under the value (D/aflu.java:384-397); R19 PH-W2:
-        // that line as stock's chip, GOAL_MET once the goal is reached, else DEFAULT (Format.goalBadge)
+        // that line as stock's chip, GOAL_MET once the goal is reached, else DEFAULT (Format.goalBadge). R22-C: the ring
+        // is stock's goal arc (Format.goalArc), its progress not capped (laps past the goal). PH-W5: the AZM card's goal
+        // is the daily one (AzmCardViewModel takes tfe.a: D/tfe.java:350 xqm with DailyActivityGoals.azm, D/tew.java
+        // case 3, D/tev.java:234 tub.e; the weekly WeeklyActivityGoalsEntity.activeZoneMinutes is tfe.c, the page's)
         function activity(key, title, icon, value, unit, amount, type) {
             var goal = HealthData.goalOf(type)
             return card(key, title, icon, "fitness", value, unit, HealthText.goalText(amount, goal, type), false,
-                        Format.goalFraction(amount, goal), { badge: Format.goalBadge(amount, goal) })
+                        Format.goalProgress(amount, goal), { badge: Format.goalBadge(amount, goal) })
         }
         var kcal = Format.energyValue(s.energyKcal)
         var dist = Format.distance(s.distanceM, HealthText.imperial)
@@ -127,8 +138,14 @@ Item {
                           "floors"))
         out.push(activity("azm", tAzm, "eos-health-azm", HealthText.number(s.azm || 0), "", s.azm || 0, "azm"))
         var week = Format.exerciseWeek(HealthData.weekWorkouts(t), Format.weekStartMs(t.getTime()))
-        out.push(card("exercise", tExercise, "eos-exercise", "fitness", String(week.done), "",
-                      sExercise.arg(week.done).arg(Format.EXERCISE_DAYS_GOAL)))
+        // R22-C (R19-C days): round the icon stock's discrete segmented arc of the week (vhv, D/ync.java:257 with s():
+        // a lit segment per day with a workout, an unlit one per day still to the goal), HIGHLIGHT once all are lit
+        var exSegments = Format.exerciseDaysSegments(week.done, Format.EXERCISE_DAYS_GOAL)
+        var exColour = Format.allLit(exSegments) ? HealthPalette.goalArcOver : HealthPalette.goalArc
+        out.push(card("exercise", tExercise, "eos-exercise", "fitness",
+                      vExercise.arg(HealthText.number(week.done)).arg(HealthText.number(Format.EXERCISE_DAYS_GOAL)), "",
+                      sExercise, false, -1,
+                      { segments: exSegments, segmentColor: exColour, iconColor: exColour, discrete: true }))
         // R19 PH-W2: its line as a chip, GOAL_MET once every hour met (D/acbf.java:624-641)
         out.push(card("hourly", tHourly, "eos-health-hourly", "fitness", String(s.hoursMet || 0), "",
                       HealthText.hourlyText(s.hoursMet || 0, s.hoursTotal || 0), false, -1,
@@ -161,28 +178,34 @@ Item {
         out.push(card("sleep", tSleep, "eos-health-sleep", "wellness",
                       night.valid ? HealthText.durationText(night.main.asleepMin) : sNoData, "",
                       night.valid ? (night.scoreLabel || "") : HealthText.sleepGoalText(sleepGoal), true,
-                      night.valid ? Format.goalFraction(night.main.asleepMin, sleepGoal) : -1,
+                      night.valid ? Format.goalProgress(night.main.asleepMin, sleepGoal) : -1,
                       { badge: Format.sleepBadge(night) }))
         // stock's card (acbf.java o(), aanu.java): the morning's variation against the personal range as a word,
         // "Last sleep session" under it; the thermometer with an arrow up above the range, down below it. R19 PH-W3:
         // round it stock's three-segment arc (Format.skinTempArc): in range the middle lit green with the night's place
-        // on it (the thermometer green too), above or below the last or the first segment lit
+        // on it (the thermometer green too), above or below the last or the first segment lit. R22-C: those and the
+        // states without a night's value are stock's discrete arcs (vhv), tracking and analyzing its empty score arc
+        // (aafz.d); the thermometer in the arc's colour (R19-C traces: the icon is drawn inside the arc, in its colour)
         var skinArc = Format.skinTempArc(skin)
         var skinColour = HealthPalette.skinTemp(skinArc.tone)
         out.push(card("skintemp", tSkin, Format.skinTempIcon(skin.state), "health", HealthText.skinTempStateText(skin),
                       "", Format.skinTempHasValue(skin.state) ? sLastSleep : "", true, skinArc.progress,
                       { segments: skinArc.segments, segmentColor: skinColour, marker: skinArc.marker,
-                        iconColor: skinArc.marker >= 0 ? skinColour : undefined }))
+                        iconColor: skinColour, discrete: skinArc.discrete, scoreArc: skinArc.progress >= 0 }))
         // stock's Cardio load card: the day's load, the target under it (R5 E-09); with a target a ring round the icon
-        // towards the top of the target (D/xjy.java:203, R17 PH-W1); none without one. R19 PH-W2: with a target the target
-        // as a chip, GOAL_MET while the load is inside it (Format.cardioBadge)
+        // towards the top of the target (D/xjy.java:203, R17 PH-W1). R19 PH-W2: with a target the target as a chip,
+        // GOAL_MET while the load is inside it (Format.cardioBadge). R22-C (R17-health L5): without a target stock's
+        // score arc of the load over the maximum load (D/xjy.java:145 via(.., 1.0f, srg.n(load, max)):
+        // Format.cardioScoreProgress), both capped at 1 with no badge
         var cardio = HealthData.cardioLoad(t)
+        var cardioTarget = cardio.hasTarget && cardio.high > 0
         //% "Cardio load"
         var tCardio = qsTrId("id-cardio-load")
         out.push(card("cardioload", tCardio, "ms-monitor_heart", "fitness", HealthText.number(cardio.load || 0), "",
                       HealthText.cardioTargetText(cardio), false,
-                      cardio.hasTarget && cardio.high > 0 ? Format.goalFraction(cardio.load || 0, cardio.high) : -1,
-                      { badge: Format.cardioBadge(cardio) }))
+                      cardioTarget ? Math.min(1, Format.goalProgress(cardio.load || 0, cardio.high))
+                                   : Format.cardioScoreProgress(cardio.load || 0, 0),
+                      { badge: Format.cardioBadge(cardio), scoreArc: true }))
         out.push({ type: "settings", key: "settings" })
         if (syncRow.shown)
             out.push({ type: "sync", key: "sync" })
@@ -259,6 +282,8 @@ Item {
                     marker: row.modelData.marker
                     iconColor: row.modelData.iconColor
                     badge: row.modelData.badge
+                    discrete: row.modelData.discrete
+                    scoreArc: row.modelData.scoreArc
                     onClicked: page.opened(row.modelData.key)
                 }
             }

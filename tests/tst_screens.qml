@@ -318,7 +318,8 @@ Item {
             var keys = page.rows.map(function(r) { return r.type + ":" + r.key })
             compare(keys.join(" "), "goal:steps card:steps card:energy card:distance card:floors card:azm card:exercise card:hourly card:heartrate card:resting card:sleep card:skintemp card:cardioload settings:settings")
             var titles = page.rows.filter(function(r) { return r.type === "card" }).map(function(r) { return r.title })
-            compare(titles.join("|"), "Steps|Energy burned|Distance|Floors|Active Zone Minutes|Exercise days|Hourly activity|Heart rate|Resting heart rate|Sleep|Skin temp variation|Cardio load")
+            // R22-C (R19-C days): stock's Exercise days card is titled "Exercise" (D/ync.java:254, 0x7f140dee)
+            compare(titles.join("|"), "Steps|Energy burned|Distance|Floors|Active Zone Minutes|Exercise|Hourly activity|Heart rate|Resting heart rate|Sleep|Skin temp variation|Cardio load")
             var steps = HealthData.stepsOf(HealthData.today)
             verify(steps > 1000)
             var r = page.rows
@@ -336,29 +337,29 @@ Item {
             compare(r[4].value, "0")
             compare(r[5].value, String(s.azm))
             // R17 PH-W1: each activity card's ring is its value against its own goal (the defaults: the phone set
-            // none), and its words "N left", "Goal met" or "N over goal"
+            // none), and its words "N left", "Goal met" or "N over goal"; R22-C: stock's goal arc, not capped
             var kcal = Math.round(s.energyKcal)
             compare(r[1].subtitle, HealthText.goalText(steps, 8000, "steps"))
-            verify(Math.abs(r[1].progress - Math.min(1, steps / 8000)) < 1e-9, "steps ring " + r[1].progress)
+            verify(Math.abs(r[1].progress - steps / 8000) < 1e-9, "steps ring " + r[1].progress)
             compare(r[2].subtitle, HealthText.goalText(kcal, 2000, "calories"))
-            verify(Math.abs(r[2].progress - Math.min(1, kcal / 2000)) < 1e-9, "energy ring " + r[2].progress)
+            verify(Math.abs(r[2].progress - kcal / 2000) < 1e-9, "energy ring " + r[2].progress)
             compare(r[3].subtitle, HealthText.goalText(s.distanceM, 8047, "distance"))
-            verify(Math.abs(r[3].progress - Math.min(1, s.distanceM / 8047)) < 1e-9, "distance ring " + r[3].progress)
+            verify(Math.abs(r[3].progress - s.distanceM / 8047) < 1e-9, "distance ring " + r[3].progress)
             compare(r[4].subtitle, "10 left")
             compare(r[4].progress, 0)
             compare(r[5].subtitle, HealthText.goalText(s.azm, 22, "azm"))
-            verify(Math.abs(r[5].progress - Math.min(1, s.azm / 22)) < 1e-9, "azm ring " + r[5].progress)
+            verify(Math.abs(r[5].progress - s.azm / 22) < 1e-9, "azm ring " + r[5].progress)
             var cardio = HealthData.cardioLoad(HealthData.today)
             compare(r[12].key, "cardioload")
             compare(r[12].subtitle, HealthText.cardioTargetText(cardio))
             if (cardio.hasTarget && cardio.high > 0)
                 verify(Math.abs(r[12].progress - Math.min(1, (cardio.load || 0) / cardio.high)) < 1e-9)
-            else
-                compare(r[12].progress, -1)
+            else // R22-C (R17-health L5): stock's score arc of the load over the maximum (60 unknown)
+                verify(Math.abs(r[12].progress - Format.cardioScoreProgress(cardio.load || 0, 0)) < 1e-9)
+            compare(r[12].scoreArc, true)
             // the other cards have no ring (R19 PH-W3: the heart rate card's arc is a range arc, not a ring)
             compare(r[6].progress, -1)
             compare(r[8].progress, -1)
-            compare(r[6].segments.length, 0)
             compare(r[1].segments.length, 0)
             // R19 PH-W2: the badges stock sets (its chip on the line under the value): the activity cards against their
             // goals, Hourly activity, the night's score band, Cardio load against its target; none on Exercise days,
@@ -383,8 +384,12 @@ Item {
             // Walk five days ago; the deleted one and the one still on do not count), of stock's goal of 3
             var dow = (HealthData.today.getDay() + 6) % 7
             var days = 1 + (dow >= 1 ? 1 : 0) + (dow >= 5 ? 1 : 0)
-            compare(r[6].value, String(days))
-            compare(r[6].subtitle, days + " of 3 days this week")
+            // R22-C (R19-C days): stock's value and line (D/ync.java:253-258: 0x7f140dda, 0x7f140db5) and its discrete
+            // segmented arc of the week round the icon
+            compare(r[6].value, days + " of 3")
+            compare(r[6].subtitle, "Days this week")
+            compare(r[6].segments.join(" "), Format.exerciseDaysSegments(days, 3).join(" "))
+            compare(r[6].discrete, true)
             compare(r[7].value, String(s.hoursMet))
             compare(r[7].subtitle, s.hoursMet >= 9 ? "Completed today" : s.hoursMet + " of 9 hr")
             compare(r[8].value, "100")
@@ -477,7 +482,13 @@ Item {
                 tryVerify(function () { card = byName(page, "card-steps"); return card !== null }, 5000)
                 var ring = byName(card, "cardRing")
                 verify(ring.visible)
-                tryCompare(ring, "sweepAngle", 360, 3000)
+                // R22-C: stock's goal arc past the goal (the step goal is 100 under the day's steps here): the lap past it
+                // in tertiaryDim over the whole arc in primaryDim, and the check in the gap
+                var lap = (steps / (steps - 100)) % 1
+                tryVerify(function () { return Math.abs(ring.sweepAngle - 298.8 * lap) < 1e-6 }, 3000)
+                colorIs(ring.color, "#6DD58C")
+                colorIs(byName(card, "cardTrack").color, "#A8C7FA")
+                verify(byName(card, "cardGoalCheck").visible)
                 shot("today-activity-goals")
             } finally {
                 floorsGoal.value = 0
@@ -533,6 +544,11 @@ Item {
             // the heart in its zone's (the fixture's 100 bpm is Light: the HEALTH blue), the thermometer in range green
             want.heartrate = ["#2BC7F7", "#54D071", "#FFBA2B", "#E46962"][HealthData.metrics.zoneForBpm(100)]
             want.skintemp = "#54D071"
+            // R22-C: a goal or score arc's icon is the arc's colour, stock's primaryDim (D/mxq.java cU() bbm.a(.., d)),
+            // the Exercise days icon its discrete arc's (HIGHLIGHT once the three days are in)
+            want.steps = want.energy = want.distance = want.floors = want.azm = want.sleep = want.cardioload = "#A8C7FA"
+            var exDays = Format.exerciseWeek(HealthData.weekWorkouts(HealthData.today), Format.weekStartMs(HealthData.today.getTime())).done
+            want.exercise = exDays >= 3 ? "#6DD58C" : "#A8C7FA"
             for (var key in want) {
                 rowItem(page, key)
                 var card = byName(page, "card-" + key)

@@ -107,9 +107,13 @@ Item {
             // stock's stat 6 (EXERCISE), after Active Zone Minutes
             compare(keys.indexOf("card:exercise"), keys.indexOf("card:azm") + 1)
             var r = rows[keys.indexOf("card:exercise")]
-            compare(r.title, "Exercise days")
-            compare(r.value, "2")
-            compare(r.subtitle, "2 of 3 days this week")
+            // R22-C (R19-C days): stock's card (D/ync.java:253-258): "Exercise", "2 of 3", "Days this week" and the
+            // discrete segmented arc of the week (s(): the two days lit, one still to the goal)
+            compare(r.title, "Exercise")
+            compare(r.value, "2 of 3")
+            compare(r.subtitle, "Days this week")
+            compare(r.segments.join(" "), "true true false")
+            compare(r.discrete, true)
             compare(r.icon, "eos-exercise")
             compare(r.category, "fitness")
         }

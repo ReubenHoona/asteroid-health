@@ -58,10 +58,19 @@ QtObject {
     readonly property color sleepRestless: "#FFBA2B"
     readonly property color sleepAsleep: "#D8B9FF"
 
-    // the colour of a skin temperature arc by HealthFormat.skinTempArc's tone ("": the category's own)
+    // R22-C: the Today cards' goal, score and discrete arcs and the icon inside them (D/twc.java E(): GOAL_ARC D/spu.java
+    // O(), SCORE_ARC D/vdu.java D(), DISCRETE_SEGMENTED_ARC D/spu.java P(); ArcColor DEFAULT and HIGHLIGHT D/vdu.java
+    // W()) take the Fitbit app's own colour scheme (D/abjc.java:20 from D/abjb.java, D/abjd.java), not the categories':
+    // the arc and its icon primaryDim, the track primaryDim at 24 % (bxb.h(primaryDim, 0.24f), D/twc.java:157, :202,
+    // :210), past the goal and a discrete arc with every segment lit (HIGHLIGHT) tertiaryDim
+    readonly property color goalArc: "#A8C7FA"
+    readonly property color goalArcTrack: "#3DA8C7FA"
+    readonly property color goalArcOver: "#6DD58C"
+
+    // the colour of a skin temperature arc by HealthFormat.skinTempArc's tone ("": stock's DEFAULT, primaryDim)
     function skinTemp(tone) {
         return tone === "inRange" ? skinTempInRange : tone === "aboveRange" ? skinTempAbove
-             : tone === "belowRange" ? skinTempBelow : health.main
+             : tone === "belowRange" ? skinTempBelow : goalArc
     }
 
     // R19 PH-W2: the other chips of the Today cards (D/aaog.java:1601 e() the background, :1715 f() the text).
