@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>Start din dag</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Urolig</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Søvn</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Registreret søvn</translation>
+    </message>
 </context>
 </TS>

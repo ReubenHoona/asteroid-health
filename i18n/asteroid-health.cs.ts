@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>Začátek dne</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Neklidný spánek</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Spánek</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Sledovaný spánek</translation>
+    </message>
 </context>
 </TS>

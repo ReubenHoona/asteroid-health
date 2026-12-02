@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>Începe ziua</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Neliniște</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Stare de somn</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Somn monitorizat</translation>
+    </message>
 </context>
 </TS>

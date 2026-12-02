@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>Bắt đầu ngày mới</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Trằn trọc</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Ngủ</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Giấc ngủ được theo dõi</translation>
+    </message>
 </context>
 </TS>

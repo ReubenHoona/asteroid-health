@@ -761,5 +761,17 @@
         <source>Start your day</source>
         <translation>开启美好的一天</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>难眠</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>熟睡</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>追踪的睡眠</translation>
+    </message>
 </context>
 </TS>

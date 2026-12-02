@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>Güne başlayın</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Huzursuz</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Uykuda</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Uyku takibi</translation>
+    </message>
 </context>
 </TS>

@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>A nap indítása</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Nyugtalan</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Alvás</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Nyomon követett alvás</translation>
+    </message>
 </context>
 </TS>

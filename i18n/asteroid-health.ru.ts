@@ -883,5 +883,17 @@
         <source>Start your day</source>
         <translation>Начните день с пользой!</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Беспокойный сон</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Сон</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Отслеживаемый сон</translation>
+    </message>
 </context>
 </TS>

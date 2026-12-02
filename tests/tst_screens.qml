@@ -1128,6 +1128,51 @@ Item {
             back()
         }
 
+        // R19 PH-W6: a night without stages shows stock's classic levels (D/aahx.java:97-150, D/aaia.java:78): the
+        // fixture's night of today-5 (01:30-04:00, 145 minutes asleep, 4 Restless in 2 spells, 5 Awake in 1), as
+        // sensorlogd's loader reads it from health.db
+        function test_b2_classicSleep() {
+            var night = HealthData._sleepLoader.forDate(dayOf(5))
+            verify(night.valid)
+            compare(night.main.levels, "classic")
+            compare(night.main.restlessCount, 2)
+            compare(night.main.restlessMin, 4)
+            compare(night.main.awakeCount, 1)
+            compare(night.main.awakeMin, 5)
+            compare(night.main.levelAsleepMin, 141)
+            compare(night.main.asleepMin, 145)
+            compare(night.main.stages.map(function (s) { return s.name }).join(" "),
+                    "Asleep Restless Asleep Awake Asleep Restless Asleep")
+            // last night has stages: "Sleep stages" and four rows
+            compare(HealthData.sleep().main.levels, "stages")
+            var page = openCard("sleep", "SleepDetailPage")
+            compare(byName(page, "sleepLevelsLabel").text, "Sleep stages")
+            verify(byName(page, "stage3"))
+            page.night = night
+            wait(300)
+            compare(byName(page, "sleepDuration").valueLabel.text, "2 hr 25 min")
+            compare(byName(page, "sleepLevelsLabel").text, "Tracked sleep")
+            compare(texts(byName(page, "stage0")).join("|"), "Awake|1 time for 5 min")
+            compare(texts(byName(page, "stage1")).join("|"), "Restless|2 times for 4 min")
+            compare(texts(byName(page, "stage2")).join("|"), "Asleep|2 hr 21 min")
+            verify(!byName(page, "stage3"))
+            // stock's level colours (IconColor SLEEP_STAGE_AWAKE, _RESTLESS, _ASLEEP)
+            colorIs(byName(page, "stageDot0").color, "#FF9BBB")
+            colorIs(byName(page, "stageDot1").color, "#FFBA2B")
+            colorIs(byName(page, "stageDot2").color, "#D8B9FF")
+            colorIs(HealthPalette.sleepAwake, "#FF9BBB")
+            colorIs(HealthPalette.sleepRestless, "#FFBA2B")
+            colorIs(HealthPalette.sleepAsleep, "#D8B9FF")
+            // the spells: one, or none (the minutes alone)
+            compare(page.spellsText(0, 0), "0 min")
+            compare(page.spellsText(3, 75), "3 times for 1 hr 15 min")
+            page.flickable.contentY = Math.max(0, byName(page, "sleepLevelsLabel").mapToItem(page.flickable.contentItem, 0, 0).y - 60)
+            wait(300)
+            shot("sleep-classic")
+            checkTexts(page, "sleep-classic", true)
+            back()
+        }
+
         function confText() {
             var x = new XMLHttpRequest()
             x.open("GET", "file:///tmp/w3hlth/home/.config/asteroid/sensorlogd.conf", false)

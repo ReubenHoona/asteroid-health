@@ -20,7 +20,8 @@
 # plus heartrate.db (every valid reading of the day files, for the zones and Active Zone Minutes),
 # health.db's daily rows with the resting heart rate sensorlogd estimates once a day (today 52,
 # today-1 54, today-3 55, today-5 53, today-6 51),
-# last night's sleep (sleep/<today>.json: 450 minutes in bed, 420 asleep: 90 REM, 240 light, 90 deep) and
+# last night's sleep (sleep/<today>.json: 450 minutes in bed, 420 asleep: 90 REM, 240 light, 90 deep),
+# the night of today-5 without stages in health.db (R19 PH-W6: 01:30-04:00, Awake, Restless and Asleep) and
 # 2026-01-15 (tst_data.qml: the malformed lines the loaders skip) and
 # the step goal (8000) in HOME/.config/asteroid/sensorlogd.conf.
 import json
@@ -190,7 +191,25 @@ for n, (k, h, m, mins, typ, metres, kcal, mod, vig, peak, azm, deleted, ended) i
                  peak * 60, azm, 10 + n, deleted))
 if local(D[0], 14) < now:
     hdb.execute("INSERT INTO workout (start_ms, active_s, type, seq) VALUES (?, 0, 'Hike', 20)", (local(D[0], 14) * 1000,))
-hdb.execute("INSERT INTO meta VALUES ('seq', 20)")
+# R19 PH-W6: health.db's sleep (sensorlogd's sleep_session and sleep_stage), fictional: the night of today-5, 01:30-04:00,
+# a night without stages as sensorlogd stores it (stock's classic levels: 0 Awake, 4 Restless, 5 Asleep): 145 minutes
+# asleep, 4 of them Restless in 2 spells, 5 minutes Awake in 1 (last night stays sleep/<today>.json)
+hdb.execute("CREATE TABLE sleep_session (id INTEGER PRIMARY KEY, wake_date TEXT NOT NULL, start_ms INTEGER NOT NULL, "
+            "end_ms INTEGER NOT NULL, main INTEGER NOT NULL DEFAULT 0, asleep_min INTEGER, awake_min INTEGER, "
+            "rem_min INTEGER, light_min INTEGER, deep_min INTEGER, score INTEGER, goal_min INTEGER, avg_hr REAL, "
+            "spo2_avg REAL, spo2_min REAL, spo2_max REAL, temp_dev_c REAL, resp_rate REAL, hrv_rmssd REAL, algo TEXT, "
+            "imported_from TEXT, seq INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)")
+hdb.execute("CREATE TABLE sleep_stage (session_id INTEGER NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, "
+            "stage INTEGER NOT NULL, PRIMARY KEY (session_id, start_ms))")
+c0 = local(D[5], 1, 30) * 1000
+hdb.execute("INSERT INTO sleep_session (id, wake_date, start_ms, end_ms, main, asleep_min, awake_min, rem_min, light_min, "
+            "deep_min, score, goal_min, avg_hr, algo, seq) VALUES (1, ?, ?, ?, 1, 145, 5, 0, 0, 0, 61, 480, 56.0, "
+            "'eos-motion-hr-2', 21)", (D[5].isoformat(), c0, c0 + 150 * 60000))
+at = 0
+for minutes, stage in ((40, 5), (1, 4), (39, 5), (5, 0), (25, 5), (3, 4), (37, 5)):
+    hdb.execute("INSERT INTO sleep_stage VALUES (1, ?, ?, ?)", (c0 + at * 60000, c0 + (at + minutes) * 60000, stage))
+    at += minutes
+hdb.execute("INSERT INTO meta VALUES ('seq', 21)")
 hdb.execute("PRAGMA user_version=1")
 hdb.commit()
 hdb.close()

@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>अपने दिन की शुरुआत करें</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>बीच-बीच में नींद टूटने की अवधि</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>सोना</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>ट्रैक की गई नींद का डेटा</translation>
+    </message>
 </context>
 </TS>

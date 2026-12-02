@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>بدء يومك</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>الأرق</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>الاستغراق في النوم</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>مرحلة النوم التي يتم تتبُّعها</translation>
+    </message>
 </context>
 </TS>

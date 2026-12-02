@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>เริ่มต้นวันของคุณ</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>กระสับกระส่าย</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>นอนหลับ</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>การนอนหลับที่ติดตาม</translation>
+    </message>
 </context>
 </TS>

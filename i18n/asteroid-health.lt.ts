@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>Dienos pradžia</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Neramus miegas</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Miegojimas</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Stebimas miegas</translation>
+    </message>
 </context>
 </TS>

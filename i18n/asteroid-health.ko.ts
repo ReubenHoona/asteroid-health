@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>하루 일과를 시작하세요</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>뒤척임</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>잠든 상태</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>모니터링된 수면</translation>
+    </message>
 </context>
 </TS>

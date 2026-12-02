@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>一日の予定や情報を見る</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>浅い眠り</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>睡眠中</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>記録された睡眠</translation>
+    </message>
 </context>
 </TS>

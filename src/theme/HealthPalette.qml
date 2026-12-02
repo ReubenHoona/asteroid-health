@@ -52,6 +52,11 @@ QtObject {
     readonly property color skinTempAbove: "#FFBA2B"
     // the marker of a range arc (D/pqs.java b(): white)
     readonly property color rangeMarker: "#FFFFFF"
+    // R19 PH-W6: the classic sleep levels' dots (IconColor SLEEP_STAGE_AWAKE, _RESTLESS, _ASLEEP: D/twd.java:211-223,
+    // ProtectedColors sleepStageAwake, sleepStageRestless, sleepStageAsleep)
+    readonly property color sleepAwake: "#FF9BBB"
+    readonly property color sleepRestless: "#FFBA2B"
+    readonly property color sleepAsleep: "#D8B9FF"
 
     // the colour of a skin temperature arc by HealthFormat.skinTempArc's tone ("": the category's own)
     function skinTemp(tone) {

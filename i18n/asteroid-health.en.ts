@@ -852,5 +852,25 @@
             <source>Sync</source>
             <translation>Sync</translation>
         </message>
+    <message id="id-sleep-level-time">
+        <source>%1 time for %2</source>
+        <translation>%1 time for %2</translation>
+    </message>
+    <message id="id-sleep-level-times">
+        <source>%1 times for %2</source>
+        <translation>%1 times for %2</translation>
+    </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Restless</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Asleep</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Tracked sleep</translation>
+    </message>
     </context>
 </TS>

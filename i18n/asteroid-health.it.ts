@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>Inizia la tua giornata</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Agitato</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Durata del sonno</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Sonno monitorato</translation>
+    </message>
 </context>
 </TS>

@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>הגיע הזמן להתחיל את היום</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>שינה לא שלווה</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>שינה</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>נתוני השינה שתועדו</translation>
+    </message>
 </context>
 </TS>

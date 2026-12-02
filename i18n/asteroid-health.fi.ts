@@ -749,5 +749,17 @@
         <source>Start your day</source>
         <translation>Aloita päivä</translation>
     </message>
+    <message id="id-sleep-restless">
+        <source>Restless</source>
+        <translation>Levoton</translation>
+    </message>
+    <message id="id-sleep-asleep">
+        <source>Asleep</source>
+        <translation>Unessa</translation>
+    </message>
+    <message id="id-tracked-sleep">
+        <source>Tracked sleep</source>
+        <translation>Seurattu uni</translation>
+    </message>
 </context>
 </TS>
