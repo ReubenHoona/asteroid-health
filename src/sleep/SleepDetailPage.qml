@@ -59,18 +59,20 @@ HealthPage {
         ]
     }
 
+    // R22-C (R19-C colours): each stage's dot and line in stock's colour (IconColor SLEEP_STAGE_*: D/aahx.java:175-184;
+    // HealthPalette.sleepAwake, sleepRem, sleepLight, sleepDeep), not the WELLNESS tones
     function stages() {
         if (classic)
             return levels()
         return [
             //% "Awake"
-            { name: qsTrId("id-sleep-awake"), minutes: main.awakeMin || 0, pct: main.awakePct || 0, color: tones.light },
+            { name: qsTrId("id-sleep-awake"), minutes: main.awakeMin || 0, pct: main.awakePct || 0, color: HealthPalette.sleepAwake },
             //% "REM sleep"
-            { name: qsTrId("id-sleep-rem"), minutes: main.remMin || 0, pct: main.remPct || 0, color: tones.main },
+            { name: qsTrId("id-sleep-rem"), minutes: main.remMin || 0, pct: main.remPct || 0, color: HealthPalette.sleepRem },
             //% "Light sleep"
-            { name: qsTrId("id-sleep-light"), minutes: main.lightMin || 0, pct: main.lightPct || 0, color: tones.mid },
+            { name: qsTrId("id-sleep-light"), minutes: main.lightMin || 0, pct: main.lightPct || 0, color: HealthPalette.sleepLight },
             //% "Deep sleep"
-            { name: qsTrId("id-sleep-deep"), minutes: main.deepMin || 0, pct: main.deepPct || 0, color: tones.dark }
+            { name: qsTrId("id-sleep-deep"), minutes: main.deepMin || 0, pct: main.deepPct || 0, color: HealthPalette.sleepDeep }
         ]
     }
 
