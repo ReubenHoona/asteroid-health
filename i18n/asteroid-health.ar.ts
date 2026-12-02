@@ -761,5 +761,17 @@
         <source>Tracked sleep</source>
         <translation>مرحلة النوم التي يتم تتبُّعها</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>لم يتم تحقيق الهدف</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>لم يتم ضبط أي هدف</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>‫%1x</translation>
+    </message>
 </context>
 </TS>

@@ -761,5 +761,17 @@
         <source>Tracked sleep</source>
         <translation>Giấc ngủ được theo dõi</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>Chưa đạt mục tiêu</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>Chưa đặt mục tiêu</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1 lần</translation>
+    </message>
 </context>
 </TS>

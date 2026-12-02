@@ -761,5 +761,17 @@
         <source>Tracked sleep</source>
         <translation>ट्रैक की गई नींद का डेटा</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>लक्ष्य पूरा नहीं हुआ</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>कोई लक्ष्य सेट नहीं है</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1x</translation>
+    </message>
 </context>
 </TS>

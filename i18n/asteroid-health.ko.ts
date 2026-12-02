@@ -761,5 +761,17 @@
         <source>Tracked sleep</source>
         <translation>모니터링된 수면</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>목표 미달성</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>설정된 목표 없음</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1회</translation>
+    </message>
 </context>
 </TS>

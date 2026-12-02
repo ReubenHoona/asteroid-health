@@ -761,5 +761,17 @@
         <source>Tracked sleep</source>
         <translation>Nyomon követett alvás</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>A cél nem teljesült</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>Nincs beállítva cél</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1×</translation>
+    </message>
 </context>
 </TS>

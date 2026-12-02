@@ -872,5 +872,17 @@
         <source>Tracked sleep</source>
         <translation>Tracked sleep</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>Goal not met</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>No goal set</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1x</translation>
+    </message>
     </context>
 </TS>

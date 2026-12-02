@@ -773,5 +773,17 @@
         <source>Tracked sleep</source>
         <translation>Sueño monitoreado</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>Objetivo no cumplido</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>Sin objetivos</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1x</translation>
+    </message>
 </context>
 </TS>

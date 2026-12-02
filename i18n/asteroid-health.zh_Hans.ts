@@ -773,5 +773,17 @@
         <source>Tracked sleep</source>
         <translation>追踪的睡眠</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>未达成目标</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>未设置目标</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1 次</translation>
+    </message>
 </context>
 </TS>

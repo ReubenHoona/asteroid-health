@@ -79,12 +79,13 @@ Item {
         //% "Active Zone Minutes"
         var tAzm = qsTrId("id-azm")
         // R22-C (R19-C days): stock's Exercise days card (D/ync.java:253-258 i()): "Exercise" (0x7f140dee), its value
-        // "%1$d of %2$d" (0x7f140dda), "Days this week" (0x7f140db5) under it
+        // "%1$d of %2$d" (0x7f140dda), "Days this week" (0x7f140db5) under it: the texts of the Exercise days page
+        // (ExerciseDaysPage.qml: id-exercise, id-days-of, id-days-this-week)
         //% "Exercise"
-        var tExercise = qsTrId("id-exercise-card")
+        var tExercise = qsTrId("id-exercise")
         //% "%1 of %2"
-        //: %1 is the days of this week with a workout, %2 the goal (3); stock 0x7f140dda
-        var vExercise = qsTrId("id-exercise-days-of")
+        //: %1 is the days of this week with a workout, %2 the goal (3)
+        var vExercise = qsTrId("id-days-of")
         //% "Days this week"
         var sExercise = qsTrId("id-days-this-week")
         //% "Hourly activity"

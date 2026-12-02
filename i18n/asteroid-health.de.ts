@@ -899,5 +899,17 @@
         <source>Tracked sleep</source>
         <translation>Aufgezeichneter Schlaf</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>Ziel nicht erreicht</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>Kein Ziel festgelegt</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1 x</translation>
+    </message>
 </context>
 </TS>

@@ -761,5 +761,17 @@
         <source>Tracked sleep</source>
         <translation>Sledovaný spánok</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>Cieľ nebol dosiahnutý</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>Nie je nastavený cieľ</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1 ×</translation>
+    </message>
 </context>
 </TS>

@@ -761,5 +761,17 @@
         <source>Tracked sleep</source>
         <translation>記録された睡眠</translation>
     </message>
+    <message id="id-sleep-goal-not-met">
+        <source>Goal not met</source>
+        <translation>目標未達成</translation>
+    </message>
+    <message id="id-sleep-no-goal">
+        <source>No goal set</source>
+        <translation>目標が設定されていません</translation>
+    </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1 倍</translation>
+    </message>
 </context>
 </TS>

@@ -131,5 +131,9 @@
         <source>Sync</source>
         <translation>సింక్‌</translation>
     </message>
+    <message id="id-goal-times">
+        <source>%1x</source>
+        <translation>%1x</translation>
+    </message>
 </context>
 </TS>
