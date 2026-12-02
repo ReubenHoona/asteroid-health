@@ -5,7 +5,8 @@
  * R22-C, R19-C goalchip: the Sleep page's goal chip as stock's (SleepDetailsViewModel's "Sleep duration" card,
  * D/zni.java:672-692 in the Fitbit app): the night's time asleep against the sleep goal, "Goal met" on GOAL_MET's
  * colours once it reaches it, else "Goal not met" on SLEEP_GOAL_NOT_MET's, "No goal set" without a goal; without a
- * night no chip and the goal as before ("Goal: 8 hr", R5 E-22). Invented nights on make-fixtures.py's data.
+ * night no chip and the goal as before ("Goal: 8 hr", R5 E-22). R19-C colours: the stage rows' colours as stock's.
+ * Invented nights on make-fixtures.py's data.
  * Shots in /tmp/w3hlth-shots.
  */
 
@@ -116,6 +117,20 @@ Item {
             compare(d.badge, "GOAL_MET")
             d.grabToImage(function (r) { r.saveToFile("/tmp/w3hlth-shots/r22c-sleep-goal-not-met.png") })
             wait(80)
+        }
+
+        // R19-C colours: the stages' dots and lines in stock's colours (IconColor SLEEP_STAGE_AWAKE, _REM, _LIGHT, _DEEP:
+        // D/aahx.java:175-184 -> ProtectedColors, D/vri.java, D/usn.java:287), not the WELLNESS tones
+        function test_e_stageColours() {
+            var p = page(night(450, 480))
+            var want = ["#ff9bbb", "#ebf1ff", "#90baff", "#8d62c5"]
+            for (var i = 0; i < 4; i++) {
+                colorIs(byName(p, "stageDot" + i).color, want[i])
+                colorIs(byName(p, "stageValue" + i).color, want[i])
+            }
+            colorIs(HealthPalette.sleepRem, "#ebf1ff")
+            colorIs(HealthPalette.sleepLight, "#90baff")
+            colorIs(HealthPalette.sleepDeep, "#8d62c5")
         }
 
         // no night: no chip, the goal it would be held against

@@ -57,6 +57,12 @@ QtObject {
     readonly property color sleepAwake: "#FF9BBB"
     readonly property color sleepRestless: "#FFBA2B"
     readonly property color sleepAsleep: "#D8B9FF"
+    // R22-C (R19-C colours): the stages' dots (IconColor SLEEP_STAGE_REM, _LIGHT, _DEEP: D/aahx.java:175-184,
+    // D/twd.java:196-213 -> ProtectedColors sleepStageRem (the scheme's onSurface), sleepStageLight, sleepStageDeep:
+    // D/vri.java, D/usn.java:287); Awake is sleepAwake
+    readonly property color sleepRem: "#EBF1FF"
+    readonly property color sleepLight: "#90BAFF"
+    readonly property color sleepDeep: "#8D62C5"
 
     // R22-C: the Today cards' goal, score and discrete arcs and the icon inside them (D/twc.java E(): GOAL_ARC D/spu.java
     // O(), SCORE_ARC D/vdu.java D(), DISCRETE_SEGMENTED_ARC D/spu.java P(); ArcColor DEFAULT and HIGHLIGHT D/vdu.java
