@@ -40,8 +40,8 @@ Card {
     // the icon's colour (a range arc tints its icon in the arc's colour: pqs.java b())
     property color iconColor: tones.main
     // R19 PH-W3: stock's badge type of the card (TodayBadgeTypeUiModel): the subtitle drawn as a chip in the badge's
-    // colours (vaa.y, D/vaa.java:3191-3241: a 10 dp rounded rectangle, 4 dp each side; HealthPalette.badge); "" or
-    // DEFAULT: plain text
+    // colours (vaa.y, D/vaa.java:3191-3241: a 10 dp rounded rectangle, 4 dp each side; HealthPalette.badge; R19 PH-W2:
+    // DEFAULT, GOAL_MET and the sleep bands too); "": plain text
     property string badge: ""
     readonly property var badgeColors: HealthPalette.badge(badge)
 

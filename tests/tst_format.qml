@@ -9,6 +9,7 @@ import QtQuick
 import QtTest
 
 import "../src/data"
+import "../src/theme"
 import "../src/data/HealthStats.js" as Stats
 import "../src/data/HealthFormat.js" as F
 
@@ -356,6 +357,40 @@ TestCase {
         compare(F.skinTempArc({ state: "tracking" }).segments.length, 0)
         compare(F.skinTempArc({ state: "tracking" }).progress, 0)
         compare(F.skinTempArc({ state: "analyzing" }).progress, 0)
+    }
+
+    // R19 PH-W2: the badges of the Today cards (TodayBadgeTypeUiModel) and their chip colours
+    function test_badges() {
+        compare(F.goalBadge(6240, 10000), "DEFAULT")
+        compare(F.goalBadge(10000, 10000), "GOAL_MET")
+        compare(F.goalBadge(10120, 10000), "GOAL_MET")
+        compare(F.goalBadge(0, 0), "GOAL_MET")              // stock: a goal of 0 is met (only a goal below 0 is none)
+        compare(F.goalBadge(5, -1), "DEFAULT")
+        compare(F.hourlyBadge(8, 9), "DEFAULT")
+        compare(F.hourlyBadge(9, 9), "GOAL_MET")
+        compare(F.sleepBadge({ valid: false }), "DEFAULT")
+        compare(F.sleepBadge(undefined), "DEFAULT")
+        compare(["Excellent", "Good", "Fair", "Poor"].map(function (l) { return F.sleepBadge({ valid: true, scoreLabel: l }) }).join(" "),
+                "SLEEP_EXCELLENT SLEEP_GOOD SLEEP_FAIR SLEEP_POOR")
+        compare(F.sleepBadge({ valid: true, scoreLabel: "" }), "")
+        compare(F.cardioBadge({ hasTarget: false, load: 40 }), "")
+        compare(F.cardioBadge({ hasTarget: true, load: 40, low: 50, high: 90 }), "DEFAULT")
+        compare(F.cardioBadge({ hasTarget: true, load: 50, low: 50, high: 90 }), "GOAL_MET")
+        compare(F.cardioBadge({ hasTarget: true, load: 91, low: 50, high: 90 }), "DEFAULT")
+        function chip(type) {
+            var b = HealthPalette.badge(type)
+            return b ? (String(b.bg) + "/" + String(b.fg)).toUpperCase() : "none"
+        }
+        compare(chip("DEFAULT"), "#7FCFFF/#001D35")
+        compare(chip("GOAL_MET"), "#6DD58C/#072711")
+        compare(chip("SLEEP_EXCELLENT"), "#54D071/#002110")
+        compare(chip("SLEEP_GOOD"), "#90BAFF/#001944")
+        compare(chip("SLEEP_FAIR"), "#FFBA2B/#271900")
+        compare(chip("SLEEP_POOR"), "#FF8B5B/#380C00")
+        compare(chip("SLEEP_GOAL_NOT_MET"), "#FFBA2B/#271900")
+        compare(chip("SLEEP_GOAL_NOT_SET"), "#FF8B5B/#380C00")
+        compare(chip("HEART_RATE_ZONE_PEAK"), "#E46962/#410E0B")
+        compare(chip(""), "none")
     }
 
     function test_weather() {

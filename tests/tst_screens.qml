@@ -360,6 +360,21 @@ Item {
             compare(r[8].progress, -1)
             compare(r[6].segments.length, 0)
             compare(r[1].segments.length, 0)
+            // R19 PH-W2: the badges stock sets (its chip on the line under the value): the activity cards against their
+            // goals, Hourly activity, the night's score band, Cardio load against its target; none on Exercise days,
+            // Resting heart rate and Skin temp
+            for (var a = 1; a <= 5; a++)
+                compare(r[a].badge, Format.goalBadge(a === 1 ? steps : a === 2 ? kcal : a === 3 ? s.distanceM
+                                                     : a === 4 ? (s.floors || 0) : s.azm,
+                                                     [8000, 2000, 8047, 10, 22][a - 1]), r[a].key)
+            compare(r[1].badge, steps >= 8000 ? "GOAL_MET" : "DEFAULT")
+            compare(r[4].badge, "DEFAULT")
+            compare(r[7].badge, s.hoursMet >= 9 ? "GOAL_MET" : "DEFAULT")
+            compare(r[10].badge, "SLEEP_GOOD")
+            compare(r[12].badge, Format.cardioBadge(cardio))
+            compare(r[6].badge, "")
+            compare(r[9].badge, "")
+            compare(r[11].badge, "")
             verify(s.azm > 0)
             // R17 PH-W1: the card says the day's AZM against the daily goal; the weekly text is on the AZM page
             compare(r[5].subtitle, s.azm === 22 ? "Goal met"
@@ -694,6 +709,48 @@ Item {
                 for (var k = 0; k < made.length; k++)
                     made[k].destroy()
             }
+        }
+
+        // R19 PH-W2: the chips on the screen: the steps card's line in DEFAULT's colours (and GOAL_MET's once the goal
+        // is reached), the night's score band, a plain line where stock has no badge
+        function test_3d_badgeChips() {
+            var page = todayPage()
+            function chipOf(key) {
+                rowItem(page, key)
+                var card = byName(page, "card-" + key)
+                verify(card, key)
+                return card
+            }
+            var steps = HealthData.stepsOf(HealthData.today)
+            verify(steps < 8000)
+            var card = chipOf("steps")
+            var chip = byName(card, "cardBadge")
+            verify(chip.visible)
+            colorIs(chip.color, "#7FCFFF")
+            colorIs(byName(card, "cardBadgeText").color, "#001D35")
+            compare(byName(card, "cardBadgeText").text, HealthText.goalText(steps, 8000, "steps"))
+            verify(!byName(card, "cardSubtitle").visible)
+            card = chipOf("sleep")
+            colorIs(byName(card, "cardBadge").color, "#90BAFF")
+            compare(byName(card, "cardBadgeText").text, "Good")
+            colorIs(byName(card, "cardBadgeText").color, "#001944")
+            card = chipOf("exercise")
+            verify(!byName(card, "cardBadge").visible)
+            verify(byName(card, "cardSubtitle").visible)
+            shot("today-badges")
+            try {
+                goalKey.value = Math.max(1, steps)
+                tryVerify(function () { return page.rows[1].badge === "GOAL_MET" }, 5000)
+                card = chipOf("steps")
+                tryVerify(function () { return String(byName(card, "cardBadge").color).toUpperCase() === "#6DD58C" }, 3000)
+                colorIs(byName(card, "cardBadgeText").color, "#072711")
+                compare(byName(card, "cardBadgeText").text, "Goal met")
+                verify(checkTexts(page, "today-goal-met", true) > 0)
+                shot("today-goal-met")
+            } finally {
+                goalKey.value = 8000
+            }
+            tryVerify(function () { return page.rows[1].badge === "DEFAULT" }, 5000)
         }
 
         function test_4_scrollList() {

@@ -365,6 +365,37 @@ function heartZoneBadge(zone) {
     return zone >= 0 && zone < 4 ? HEART_ZONE_BADGES[zone] : ""
 }
 
+/* R19 PH-W2: the badge of a Today card (TodayBadgeTypeUiModel), which draws its subtitle as a chip in the badge's
+   colours (D/aabm.java u(), D/loj.java:499-508: any badge, DEFAULT too; none: plain text). An activity card against
+   its goal: GOAL_MET once the goal is reached, else DEFAULT (D/a.java:295-296 Y(), used by D/acbf.java:122 steps,
+   D/ync.java:420 calories, D/xmi.java:84 distance, D/ync.java:158 floors, D/ydl.java:158 AZM) */
+function goalBadge(value, goal) {
+    return goal < 0 || value < goal ? "DEFAULT" : "GOAL_MET"
+}
+
+/* Hourly activity's: GOAL_MET once every hour of the day met its steps, else DEFAULT (D/acbf.java:624-641 p()) */
+function hourlyBadge(hoursMet, hoursTotal) {
+    return hourlyState(hoursMet, hoursTotal).state === "done" ? "GOAL_MET" : "DEFAULT"
+}
+
+/* the Sleep card's: the night's score band (D/aarf.java:67-82 f(): SLEEP_EXCELLENT, _GOOD, _FAIR, _POOR); without a
+   night DEFAULT under "Goal: %1$s" (D/aarf.java:441); a night without a score band none */
+function sleepBadge(night) {
+    if (!night || !night.valid)
+        return "DEFAULT"
+    var bands = { "Excellent": "SLEEP_EXCELLENT", "Good": "SLEEP_GOOD", "Fair": "SLEEP_FAIR", "Poor": "SLEEP_POOR" }
+    return bands[night.scoreLabel] || ""
+}
+
+/* Cardio load's: with a target, GOAL_MET while the day's load is inside it, else DEFAULT; none without a target
+   (D/xjy.java:145) */
+function cardioBadge(c) {
+    if (!c || !c.hasTarget)
+        return ""
+    var load = c.load || 0
+    return load >= c.low && load <= c.high ? "GOAL_MET" : "DEFAULT"
+}
+
 /* the week's nights with a value, and those in the range: { inRange, total } ("In range this week") */
 function skinTempInRange(week) {
     var total = 0

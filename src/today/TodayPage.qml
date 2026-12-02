@@ -110,11 +110,12 @@ Item {
         }
         // stock's activity cards (R17 PH-W1): a ring of the day's value against the metric's own goal round the icon
         // (vhw: D/acbf.java:122 steps, D/ync.java:420 calories, D/xmi.java:84 distance, D/ync.java:158 floors,
-        // D/ydl.java:158 AZM) and "N left", "Goal met" or "N over goal" under the value (D/aflu.java:384-397)
+        // D/ydl.java:158 AZM) and "N left", "Goal met" or "N over goal" under the value (D/aflu.java:384-397); R19 PH-W2:
+        // that line as stock's chip, GOAL_MET once the goal is reached, else DEFAULT (Format.goalBadge)
         function activity(key, title, icon, value, unit, amount, type) {
             var goal = HealthData.goalOf(type)
             return card(key, title, icon, "fitness", value, unit, HealthText.goalText(amount, goal, type), false,
-                        Format.goalFraction(amount, goal))
+                        Format.goalFraction(amount, goal), { badge: Format.goalBadge(amount, goal) })
         }
         var kcal = Format.energyValue(s.energyKcal)
         var dist = Format.distance(s.distanceM, HealthText.imperial)
@@ -128,8 +129,10 @@ Item {
         var week = Format.exerciseWeek(HealthData.weekWorkouts(t), Format.weekStartMs(t.getTime()))
         out.push(card("exercise", tExercise, "eos-exercise", "fitness", String(week.done), "",
                       sExercise.arg(week.done).arg(Format.EXERCISE_DAYS_GOAL)))
+        // R19 PH-W2: its line as a chip, GOAL_MET once every hour met (D/acbf.java:624-641)
         out.push(card("hourly", tHourly, "eos-health-hourly", "fitness", String(s.hoursMet || 0), "",
-                      HealthText.hourlyText(s.hoursMet || 0, s.hoursTotal || 0)))
+                      HealthText.hourlyText(s.hoursMet || 0, s.hoursTotal || 0), false, -1,
+                      { badge: Format.hourlyBadge(s.hoursMet || 0, s.hoursTotal || 0) }))
 
         // the latest reading, if it is not older than two hours (stock: 'No heart rate data has been
         // collected in the last 2 hrs.', 'No recent heart rate'). R19 PH-W3, stock's card (D/ydl.java:600-685): with a
@@ -152,12 +155,14 @@ Item {
         out.push(card("resting", tResting, "eos-health-resting", "health",
                       resting > 0 ? String(resting) : HealthText.none, uBpm, ""))
         // stock's Sleep card (aarf.java g(), c()): with a night, the time asleep and its score, a ring of the time
-        // asleep against the sleep goal round the icon; without one "No data yet" and "Goal: %1$s" (R5 E-22)
+        // asleep against the sleep goal round the icon; without one "No data yet" and "Goal: %1$s" (R5 E-22). R19 PH-W2:
+        // the score as a chip in its band's colours, "Goal: %1$s" in DEFAULT's (Format.sleepBadge)
         var sleepGoal = HealthData.sleepGoalOf(night)
         out.push(card("sleep", tSleep, "eos-health-sleep", "wellness",
                       night.valid ? HealthText.durationText(night.main.asleepMin) : sNoData, "",
                       night.valid ? (night.scoreLabel || "") : HealthText.sleepGoalText(sleepGoal), true,
-                      night.valid ? Format.goalFraction(night.main.asleepMin, sleepGoal) : -1))
+                      night.valid ? Format.goalFraction(night.main.asleepMin, sleepGoal) : -1,
+                      { badge: Format.sleepBadge(night) }))
         // stock's card (acbf.java o(), aanu.java): the morning's variation against the personal range as a word,
         // "Last sleep session" under it; the thermometer with an arrow up above the range, down below it. R19 PH-W3:
         // round it stock's three-segment arc (Format.skinTempArc): in range the middle lit green with the night's place
@@ -169,13 +174,15 @@ Item {
                       { segments: skinArc.segments, segmentColor: skinColour, marker: skinArc.marker,
                         iconColor: skinArc.marker >= 0 ? skinColour : undefined }))
         // stock's Cardio load card: the day's load, the target under it (R5 E-09); with a target a ring round the icon
-        // towards the top of the target (D/xjy.java:203, R17 PH-W1); none without one
+        // towards the top of the target (D/xjy.java:203, R17 PH-W1); none without one. R19 PH-W2: with a target the target
+        // as a chip, GOAL_MET while the load is inside it (Format.cardioBadge)
         var cardio = HealthData.cardioLoad(t)
         //% "Cardio load"
         var tCardio = qsTrId("id-cardio-load")
         out.push(card("cardioload", tCardio, "ms-monitor_heart", "fitness", HealthText.number(cardio.load || 0), "",
                       HealthText.cardioTargetText(cardio), false,
-                      cardio.hasTarget && cardio.high > 0 ? Format.goalFraction(cardio.load || 0, cardio.high) : -1))
+                      cardio.hasTarget && cardio.high > 0 ? Format.goalFraction(cardio.load || 0, cardio.high) : -1,
+                      { badge: Format.cardioBadge(cardio) }))
         out.push({ type: "settings", key: "settings" })
         if (syncRow.shown)
             out.push({ type: "sync", key: "sync" })

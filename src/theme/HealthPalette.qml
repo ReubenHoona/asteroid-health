@@ -64,13 +64,29 @@ QtObject {
              : tone === "belowRange" ? skinTempBelow : health.main
     }
 
+    // R19 PH-W2: the other chips of the Today cards (D/aaog.java:1601 e() the background, :1715 f() the text).
+    // DEFAULT and GOAL_MET take the Fitbit app's own colour scheme (D/abjc.java:20 frl from D/abjb.java and
+    // D/abjd.java, without the system's dynamic colours): DEFAULT its secondaryDim and onSecondary, GOAL_MET its
+    // tertiaryDim and onTertiary; the sleep bands stock's protected sleepScore* colours (D/vri.java, D/usn.java:287);
+    // SLEEP_GOAL_NOT_MET the Fair ones and SLEEP_GOAL_NOT_SET the Poor ones, as stock
+    readonly property var badges: ({
+        "DEFAULT": { bg: "#7FCFFF", fg: "#001D35" },
+        "GOAL_MET": { bg: "#6DD58C", fg: "#072711" },
+        "SLEEP_EXCELLENT": { bg: "#54D071", fg: "#002110" },
+        "SLEEP_GOOD": { bg: "#90BAFF", fg: "#001944" },
+        "SLEEP_FAIR": { bg: "#FFBA2B", fg: "#271900" },
+        "SLEEP_POOR": { bg: "#FF8B5B", fg: "#380C00" },
+        "SLEEP_GOAL_NOT_MET": { bg: "#FFBA2B", fg: "#271900" },
+        "SLEEP_GOAL_NOT_SET": { bg: "#FF8B5B", fg: "#380C00" }
+    })
+
     // a Today card's chip by stock's badge type (TodayBadgeTypeUiModel; D/aaog.java:1601 e() the background, :1715 f()
-    // the text): { bg, fg }, or null for none ("", DEFAULT: the subtitle is plain text)
+    // the text): { bg, fg }, or null for none ("": the subtitle is plain text)
     function badge(type) {
         var z = ["HEART_RATE_ZONE_LIGHT", "HEART_RATE_ZONE_MODERATE", "HEART_RATE_ZONE_VIGOROUS",
                  "HEART_RATE_ZONE_PEAK"].indexOf(type)
         if (z >= 0)
             return { bg: zones[z], fg: zoneTexts[z] }
-        return null
+        return badges[type] || null
     }
 }

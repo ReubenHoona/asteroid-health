@@ -105,6 +105,8 @@ Item {
                 compare(r[9].value, "- -")                                  // resting heart rate
                 compare(r[10].value, "No data yet")                         // sleep (R5 E-22: stock's card)
                 compare(r[10].subtitle, "Goal: 8 hr")
+                compare(r[10].badge, "DEFAULT")                             // R19 PH-W2: stock's chip under it
+                compare(r[1].badge, "DEFAULT")
                 compare(r[10].progress, -1)
                 compare(r[1].value, "0")
                 compare(r[5].subtitle, "22 left")                          // R17 PH-W1: the day's AZM goal
