@@ -773,5 +773,11 @@
         <source>%1x</source>
         <translation>%1 倍</translation>
     </message>
+    <message id="id-exercise-days-week" numerus="yes">
+        <source>%n of %1 days this week</source>
+        <translation>
+            <numerusform>今週: %n/%1 日</numerusform>
+        </translation>
+    </message>
 </context>
 </TS>

@@ -446,10 +446,13 @@
             <source>Exercise days</source>
             <translation>Exercise days</translation>
         </message>
-        <message id="id-exercise-days-week">
-            <source>%1 of %2 days this week</source>
-            <extracomment>%1 is the days of this week with a workout, %2 the goal (3); stock plurals 0x7f12005c</extracomment>
-            <translation>%1 of %2 days this week</translation>
+        <message numerus="yes" id="id-exercise-days-week">
+            <source>%n of %1 days this week</source>
+            <extracomment>%n is the days of this week with a workout (it picks the plural form), %1 the goal (3); stock plurals 0x7f12005c</extracomment>
+            <translation>
+                <numerusform>%n of %1 days this week</numerusform>
+                <numerusform>%n of %1 days this week</numerusform>
+            </translation>
         </message>
         <message id="id-days-this-week">
             <source>Days this week</source>

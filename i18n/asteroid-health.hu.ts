@@ -773,5 +773,11 @@
         <source>%1x</source>
         <translation>%1×</translation>
     </message>
+    <message id="id-exercise-days-week" numerus="yes">
+        <source>%n of %1 days this week</source>
+        <translation>
+            <numerusform>%1/%n nap ezen a héten</numerusform>
+        </translation>
+    </message>
 </context>
 </TS>

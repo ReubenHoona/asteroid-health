@@ -911,5 +911,12 @@
         <source>%1x</source>
         <translation>%1 x</translation>
     </message>
+    <message id="id-exercise-days-week" numerus="yes">
+        <source>%n of %1 days this week</source>
+        <translation>
+            <numerusform>%n von %1 Tag in dieser Woche</numerusform>
+            <numerusform>%n von %1 Tagen in dieser Woche</numerusform>
+        </translation>
+    </message>
 </context>
 </TS>

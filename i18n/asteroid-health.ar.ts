@@ -773,5 +773,16 @@
         <source>%1x</source>
         <translation>‫%1x</translation>
     </message>
+    <message id="id-exercise-days-week" numerus="yes">
+        <source>%n of %1 days this week</source>
+        <translation>
+            <numerusform>‫%n يوم من إجمالي %1 يوم في هذا الأسبوع</numerusform>
+            <numerusform>يوم واحد (%n) من إجمالي %1 يوم في هذا الأسبوع</numerusform>
+            <numerusform>يومان (%n) من إجمالي %1 يوم في هذا الأسبوع</numerusform>
+            <numerusform>‫%n أيام من إجمالي %1 يوم في هذا الأسبوع</numerusform>
+            <numerusform>‫%n يومًا من إجمالي %1 يوم في هذا الأسبوع</numerusform>
+            <numerusform>‫%n يوم من إجمالي %1 يوم في هذا الأسبوع</numerusform>
+        </translation>
+    </message>
 </context>
 </TS>

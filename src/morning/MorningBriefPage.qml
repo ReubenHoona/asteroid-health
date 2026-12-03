@@ -98,7 +98,11 @@ HealthPage {
         iconName: "eos-exercise"
         category: "fitness"
         value: String(week.done)
-        subtitle: qsTrId("id-exercise-days-week").arg(week.done).arg(Format.EXERCISE_DAYS_GOAL)
+        // R25-F (p-l10n WO-5): stock's plural (0x7f12005c, D/twc.java:3078: the form by the days done), so that its
+        // translations fill the catalogues
+        //% "%n of %1 days this week"
+        //: %n is the days of this week with a workout (it picks the plural form), %1 the goal (3); stock plurals 0x7f12005c
+        subtitle: qsTrId("id-exercise-days-week", week.done).arg(Format.EXERCISE_DAYS_GOAL)
         onClicked: page.openStat("exercise")
     }
 

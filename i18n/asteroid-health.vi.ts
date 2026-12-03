@@ -773,5 +773,11 @@
         <source>%1x</source>
         <translation>%1 lần</translation>
     </message>
+    <message id="id-exercise-days-week" numerus="yes">
+        <source>%n of %1 days this week</source>
+        <translation>
+            <numerusform>%n trong số %1 ngày trong tuần này</numerusform>
+        </translation>
+    </message>
 </context>
 </TS>

@@ -773,5 +773,13 @@
         <source>%1x</source>
         <translation>%1 k.</translation>
     </message>
+    <message id="id-exercise-days-week" numerus="yes">
+        <source>%n of %1 days this week</source>
+        <translation>
+            <numerusform>%n iš %1 dienų šią savaitę</numerusform>
+            <numerusform>%n iš %1 dienų šią savaitę</numerusform>
+            <numerusform>%n iš %1 dienų šią savaitę</numerusform>
+        </translation>
+    </message>
 </context>
 </TS>

@@ -13,6 +13,8 @@
  *   endless comet round it, three animations of one 1500 ms period (the turn 270 -> 630 linear; the head 0.01 -> 0.99,
  *   CubicBezier(0.35, 0, 0.25, 1); the tail 0 -> 1, CubicBezier(0.8, 0, 0.7, 0.5) over 1400 ms after 100), in a sweep
  *   gradient from nothing at 0.3 of the turn to the full colour at its end, the turn starting 11 degrees past the head.
+ * - p-l10n WO-5: the Morning brief's "%n of %1 days this week" as stock's plural 0x7f12005c (D/twc.java:3078), so the
+ *   catalogues hold stock's translations.
  * Cards are made alone on a bench with invented values. Shots in /tmp/w3hlth-shots.
  */
 
@@ -186,6 +188,31 @@ Item {
                            textValue: false, subtitle: "1,760 left", progress: 0.78 })
             compare(byName(c, "cardLoading").visible, false)
             compare(byName(c, "cardRing").visible, true)
+        }
+
+        // ---- p-l10n WO-5: the Morning brief's exercise days as stock's plural ----
+
+        // stock's 0x7f12005c "%1$d of %2$d days this week" (D/twc.java:3078, the form by the days done) is a plural,
+        // so the line is a numerus message: the English the same for every count, the catalogues stock's forms
+        function test_g_theExerciseDaysArePlural() {
+            compare(qsTrId("id-exercise-days-week", 2).arg(3), "2 of 3 days this week")
+            compare(qsTrId("id-exercise-days-week", 1).arg(3), "1 of 3 days this week")
+            function forms(lang) {
+                var x = new XMLHttpRequest()
+                x.open("GET", Qt.resolvedUrl("../i18n/asteroid-health." + lang + ".ts"), false)
+                x.send()
+                var m = x.responseText.match(/<message[^>]*id="id-exercise-days-week"[^>]*>[\s\S]*?<\/message>/)
+                verify(m, "the message in " + lang)
+                verify(/numerus="yes"/.test(m[0]), "numerus in " + lang)
+                return (m[0].match(/<numerusform>[^<]*<\/numerusform>/g) || []).map(function (f) {
+                    return f.replace(/<\/?numerusform>/g, "")
+                })
+            }
+            // German (stock's no-break spaces) and Russian (three forms)
+            compare(forms("de"), ["%n von %1 Tag in dieser Woche", "%n von %1 Tagen in dieser Woche"])
+            compare(forms("ru"), ["%n день из %1 на этой неделе", "%n дня из %1 на этой неделе",
+                                  "%n дней из %1 на этой неделе"])
+            compare(forms("en"), ["%n of %1 days this week", "%n of %1 days this week"])
         }
     }
 }

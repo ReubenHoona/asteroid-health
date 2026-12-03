@@ -773,5 +773,11 @@
         <source>%1x</source>
         <translation>%1회</translation>
     </message>
+    <message id="id-exercise-days-week" numerus="yes">
+        <source>%n of %1 days this week</source>
+        <translation>
+            <numerusform>이번 주 목표 %1일 중 %n일</numerusform>
+        </translation>
+    </message>
 </context>
 </TS>
