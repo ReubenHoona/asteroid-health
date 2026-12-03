@@ -81,7 +81,8 @@ Item {
             wait(600)
         }
 
-        // empty: nothing was ever logged; stale: heart rate readings, the last one over 2 hours old
+        // empty: nothing was ever logged; stale: heart rate readings, the last one over 2 hours old (R25-F: still the
+        // day's latest, which stock's card and page show however old)
         readonly property bool empty: HealthData.heartDay(HealthData.today).count === 0
 
         function test_0_list() {
@@ -91,16 +92,25 @@ Item {
             var page = byName(app, "todayList").parent
             var r = page.rows
             compare(r[0].value, empty ? "0" : r[0].value)
-            // the heart rate card has no value and says why
             var hr = r[8]
             compare(hr.key, "heartrate")
-            compare(hr.value, "- -")
-            // R19 PH-W3: without a reading stock's card has "- -" and nothing under it: no zone chip, no arc
-            // (D/ydl.java:605-608, :666-667; the page keeps "No recent heart rate")
-            compare(hr.subtitle, "")
-            compare(hr.badge, "")
-            compare(hr.segments.length, 0)
-            compare(hr.marker, -1)
+            if (empty) {
+                // the heart rate card has no value
+                compare(hr.value, "- -")
+                // R19 PH-W3: without a reading stock's card has "- -" and nothing under it: no zone chip, no arc
+                // (D/ydl.java:605-608, :666-667; the page keeps "No recent heart rate")
+                compare(hr.subtitle, "")
+                compare(hr.badge, "")
+                compare(hr.segments.length, 0)
+                compare(hr.marker, -1)
+            } else {
+                // R25-F (R19-C traces): the day's latest reading, three hours old, with its zone's chip (stock's card
+                // shows the day's newest heart rate however old: D/hdr.java:65, D/urh.java:174-186)
+                var day = HealthData.heartDay(HealthData.today)
+                compare(hr.value, String(day.latest))
+                verify(hr.subtitle !== "", "the zone's name")
+                compare(hr.badge.indexOf("HEART_RATE_ZONE_"), 0)
+            }
             if (empty) {
                 compare(r[9].value, "- -")                                  // resting heart rate
                 compare(r[10].value, "No data yet")                         // sleep (R5 E-22: stock's card)
@@ -131,17 +141,19 @@ Item {
 
         function test_1_heartRatePage() {
             var page = open("heartrate", "HeartrateDetailPage")
-            compare(byName(page, "bpmValue").text, "- -")
+            var day = HealthData.heartDay(HealthData.today)
+            compare(byName(page, "bpmValue").text, empty ? "- -" : String(day.latest))
             compare(byName(page, "hrRange").valueLabel.text, empty ? "- -" : byName(page, "hrRange").valueLabel.text)
             if (empty) {
-                compare(byName(page, "bpmNote").text, "No heart rate data has been collected in the last 2 hrs.")
+                // R25-F: no reading of the day: stock's 'No recent heart rate' (the 2 hours line is the tile's)
+                compare(byName(page, "bpmNote").text, "No recent heart rate")
                 compare(byName(page, "hrRange").unit, "")
                 compare(byName(page, "hrDayChart").points.length, 0)
                 compare(byName(page, "zoneMinutes0").text, "0 min")
                 compare(byName(page, "zoneNote").text, "Heart rate zones based on age and your " + HealthData.metrics.restingHr() + " bpm RHR.")
             } else {
-                // readings exist, but none in the last 2 hours
-                compare(byName(page, "bpmNote").text, "No recent heart rate")
+                // R25-F: the day's latest reading, three hours old, with its time
+                compare(byName(page, "bpmNote").text, HealthText.ageText(day.latestTime, page.today.getTime()))
                 verify(byName(page, "hrDayChart").points.length > 10)
             }
             back()

@@ -7,7 +7,6 @@ import QtQuick
 import org.asteroid.controls
 
 import "../data"
-import "../data/HealthStats.js" as Stats
 import "../data/HealthFormat.js" as Format
 import "../theme"
 import "../ui"
@@ -40,7 +39,8 @@ Item {
     // a card's row; R19 PH-W3: `arc` (optional) gives a range arc instead of the ring: { segments, segmentColor, marker,
     // iconColor, badge } (MetricCard's); R22-C: `discrete` makes the segments stock's discrete segmented arc, `scoreArc`
     // the ring a score arc (capped, no badge). A goal or score arc's icon is the arc's colour (stock draws the icon
-    // inside the arc, in its colour: D/mxq.java cU() bbm.a(.., d), cX(); HealthPalette.goalArc)
+    // inside the arc, in its colour: D/mxq.java cU() bbm.a(.., d), cX(); HealthPalette.goalArc). R25-F: `loading` the arc
+    // in stock's Loading state (MetricCard.loading)
     function card(key, title, icon, category, value, unit, subtitle, textValue, progress, arc) {
         var tones = HealthPalette.category(category)
         arc = arc || {}
@@ -51,7 +51,8 @@ Item {
                  segments: arc.segments || [], segmentColor: arc.segmentColor || tones.main,
                  marker: arc.marker === undefined ? -1 : arc.marker,
                  iconColor: arc.iconColor || (progress >= 0 ? HealthPalette.goalArc : tones.main),
-                 badge: arc.badge || "", discrete: arc.discrete === true, scoreArc: arc.scoreArc === true }
+                 badge: arc.badge || "", discrete: arc.discrete === true, scoreArc: arc.scoreArc === true,
+                 loading: arc.loading === true }
     }
 
     function build(version) {
@@ -152,14 +153,15 @@ Item {
                       HealthText.hourlyText(s.hoursMet || 0, s.hoursTotal || 0), false, -1,
                       { badge: Format.hourlyBadge(s.hoursMet || 0, s.hoursTotal || 0) }))
 
-        // the latest reading, if it is not older than two hours (stock: 'No heart rate data has been
-        // collected in the last 2 hrs.', 'No recent heart rate'). R19 PH-W3, stock's card (D/ydl.java:600-685): with a
-        // reading the zone's chip (Light, Moderate, Vigorous or Peak) and 4 segments round the heart lit up to the zone
-        // in its colour, the reading's place on them and the heart in that colour (no arc while the reading is at or
-        // below resting: stock's progress 0); without one "- -" and nothing under it (the decompiled branches read
-        // inverted: the "- -" / "no value" one is the bpm 0 one)
-        var fresh = hr.count > 0 && Stats.minutesAgo(hr.latestTime, Date.now() / 1000) <= 120
-        var zone = Format.heartZoneArc(fresh ? hr.latest : 0, HealthData.metrics.restingHr(), HealthData.metrics.maxHr())
+        // the day's latest reading, however old (R25-F, R19-C traces: stock's card shows the newest heart rate of the
+        // day, Format.heartRateShown; the 2 hours were the heart rate tile's). R19 PH-W3, stock's card
+        // (D/ydl.java:600-685): with a reading the zone's chip (Light, Moderate, Vigorous or Peak) and 4 segments round
+        // the heart lit up to the zone in its colour, the reading's place on them and the heart in that colour (no arc
+        // while the reading is at or below resting: stock's progress 0); without one "- -" and nothing under it (the
+        // decompiled branches read inverted: the "- -" / "no value" one is the bpm 0 one)
+        var bpm = Format.heartRateShown(hr)
+        var fresh = bpm > 0
+        var zone = Format.heartZoneArc(bpm, HealthData.metrics.restingHr(), HealthData.metrics.maxHr())
         var zoneArc = { badge: Format.heartZoneBadge(zone.zone) }
         if (zone.progress > 0) {
             zoneArc.segments = zone.segments
@@ -168,7 +170,7 @@ Item {
             zoneArc.marker = zone.progress
         }
         out.push(card("heartrate", tHeart, "eos-health-heart", "health",
-                      fresh ? String(hr.latest) : HealthText.none, uBpm,
+                      fresh ? String(bpm) : HealthText.none, uBpm,
                       fresh ? HealthText.zoneName(zone.zone) : "", false, -1, zoneArc))
         out.push(card("resting", tResting, "eos-health-resting", "health",
                       resting > 0 ? String(resting) : HealthText.none, uBpm, ""))
@@ -185,14 +187,16 @@ Item {
         // "Last sleep session" under it; the thermometer with an arrow up above the range, down below it. R19 PH-W3:
         // round it stock's three-segment arc (Format.skinTempArc): in range the middle lit green with the night's place
         // on it (the thermometer green too), above or below the last or the first segment lit. R22-C: those and the
-        // states without a night's value are stock's discrete arcs (vhv), tracking and analyzing its empty score arc
-        // (aafz.d); the thermometer in the arc's colour (R19-C traces: the icon is drawn inside the arc, in its colour)
+        // states without a night's value are stock's discrete arcs (vhv), tracking and analyzing its score arc in the
+        // Loading state (aafz.d; R25-F: drawn as stock draws it, MetricCard.loading); the thermometer in the arc's colour
+        // (R19-C traces: the icon is drawn inside the arc, in its colour)
         var skinArc = Format.skinTempArc(skin)
         var skinColour = HealthPalette.skinTemp(skinArc.tone)
         out.push(card("skintemp", tSkin, Format.skinTempIcon(skin.state), "health", HealthText.skinTempStateText(skin),
                       "", Format.skinTempHasValue(skin.state) ? sLastSleep : "", true, skinArc.progress,
                       { segments: skinArc.segments, segmentColor: skinColour, marker: skinArc.marker,
-                        iconColor: skinColour, discrete: skinArc.discrete, scoreArc: skinArc.progress >= 0 }))
+                        iconColor: skinColour, discrete: skinArc.discrete, scoreArc: skinArc.progress >= 0,
+                        loading: skinArc.loading === true }))
         // stock's Cardio load card: the day's load, the target under it (R5 E-09); with a target a ring round the icon
         // towards the top of the target (D/xjy.java:203, R17 PH-W1). R19 PH-W2: with a target the target as a chip,
         // GOAL_MET while the load is inside it (Format.cardioBadge). R22-C (R17-health L5): without a target stock's
@@ -285,6 +289,7 @@ Item {
                     badge: row.modelData.badge
                     discrete: row.modelData.discrete
                     scoreArc: row.modelData.scoreArc
+                    loading: row.modelData.loading === true
                     onClicked: page.opened(row.modelData.key)
                 }
             }

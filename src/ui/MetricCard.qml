@@ -4,6 +4,7 @@
  */
 
 import QtQuick
+import QtQuick.Shapes
 import org.asteroid.controls
 
 import "../data/HealthFormat.js" as Format
@@ -56,6 +57,10 @@ Card {
     // DEFAULT, GOAL_MET and the sleep bands too); "": plain text
     property string badge: ""
     readonly property var badgeColors: HealthPalette.badge(badge)
+    // R25-F (R19-C traces): stock's Loading state of the arc (vdf "Loading": D/vdu.java d()): no ring, the icon in
+    // arcColor and an endless comet round it (HealthFormat.loadingArc); it turns only while the card is on a shown,
+    // active window
+    property bool loading: false
 
     spacing: Theme.dp(2)
     Accessible.name: title + " " + value + " " + unit + " " + subtitle
@@ -71,7 +76,7 @@ Card {
             readonly property real gap: 6.8
             readonly property real radius: width / 2 - Theme.dp(1)
             // R22-C: the goal or score arc's parts (HealthFormat.goalArc), null without one
-            readonly property var goal: metric.progress >= 0 && count === 0
+            readonly property var goal: !metric.loading && metric.progress >= 0 && count === 0
                                         ? Format.goalArc(metric.scoreArc ? Math.min(1, metric.progress) : metric.progress,
                                                          Format.goalArcHole())
                                         : null
@@ -79,7 +84,8 @@ Card {
             function toneColor(tone) {
                 return tone === "track" ? metric.trackColor : tone === "over" ? metric.arcOverColor : metric.arcColor
             }
-            width: metric.progress >= 0 || count > 0 ? Theme.size.iconSmall + Theme.dp(8) : Theme.size.iconSmall
+            width: metric.loading || metric.progress >= 0 || count > 0 ? Theme.size.iconSmall + Theme.dp(8)
+                                                                        : Theme.size.iconSmall
             // the ring is the top square; a badge in the gap at its bottom hangs below it (stock: D/spu.java I(),
             // D/mxq.java cX()), and the value row starts under it
             height: arcBadge.visible ? Math.max(width, arcBadge.y + arcBadge.height) : width
@@ -87,9 +93,70 @@ Card {
                 x: (glyph.width - width) / 2
                 y: x
                 name: metric.iconName
-                color: metric.iconColor
+                // (loading: stock's icon in the arc's colour, D/vdu.java:1203 rvm.bN(.., j))
+                color: metric.loading ? metric.arcColor : metric.iconColor
                 width: Theme.size.iconSmall
                 height: width
+            }
+            // R25-F (R19-C traces): the Loading comet (D/vdu.java d(), D/cry.java case 4; HealthFormat.loadingArc):
+            // round-capped at its head, in pieces of the sweep gradient's opacity, on the ring of our arcs
+            Item {
+                id: spinner
+                objectName: "cardLoading"
+                readonly property int pieces: 12
+                readonly property bool spinning: visible && Qt.application.state === Qt.ApplicationActive
+                // 0..1 of the period (Format.LOADING_PERIOD_MS)
+                property real phase: 0
+                readonly property var arc: Format.loadingArc(phase)
+                readonly property var parts: Format.loadingPieces(arc, pieces)
+                readonly property real stroke: Theme.dp(2)
+                readonly property real ringRadius: width / 2 - stroke / 2
+                visible: metric.loading
+                width: glyph.width
+                height: width
+                NumberAnimation on phase {
+                    running: spinner.spinning
+                    from: 0
+                    to: 1
+                    duration: Format.LOADING_PERIOD_MS
+                    loops: Animation.Infinite
+                }
+                Repeater {
+                    model: spinner.pieces
+                    Shape {
+                        objectName: "cardLoadingPiece" + index
+                        readonly property var part: spinner.parts[index]
+                        anchors.fill: parent
+                        visible: part.alpha > 0.001
+                        ShapePath {
+                            strokeWidth: spinner.stroke
+                            strokeColor: Qt.rgba(metric.arcColor.r, metric.arcColor.g, metric.arcColor.b,
+                                                 metric.arcColor.a * part.alpha)
+                            fillColor: "transparent"
+                            capStyle: ShapePath.FlatCap
+                            PathAngleArc {
+                                centerX: spinner.width / 2
+                                centerY: spinner.height / 2
+                                radiusX: spinner.ringRadius
+                                radiusY: spinner.ringRadius
+                                startAngle: part.from
+                                sweepAngle: Math.max(0.01, part.sweep)
+                            }
+                        }
+                    }
+                }
+                // the head's round cap
+                Rectangle {
+                    objectName: "cardLoadingHead"
+                    readonly property real angle: spinner.arc.headAngle * Math.PI / 180
+                    width: spinner.stroke
+                    height: width
+                    radius: width / 2
+                    color: metric.arcColor
+                    opacity: Format.loadingAlpha(spinner.arc, spinner.arc.headAngle)
+                    x: spinner.width / 2 + spinner.ringRadius * Math.cos(angle) - width / 2
+                    y: spinner.height / 2 + spinner.ringRadius * Math.sin(angle) - height / 2
+                }
             }
             // the rest of a goal arc: the track below the goal, the arc's colour past it (stock: cG's clip round the
             // progress's end, then cL)
@@ -116,7 +183,7 @@ Card {
                 sweepAngle: part ? part.sweep : 0
             }
             Repeater {
-                model: glyph.count
+                model: metric.loading ? 0 : glyph.count
                 ProgressArc {
                     readonly property real span: 288 / glyph.count
                     readonly property var part: metric.discrete ? glyph.discreteParts[index] : null
@@ -138,7 +205,7 @@ Card {
                 id: cut
                 objectName: "cardMarkerCut"
                 readonly property real angle: (126 + 288 * Math.min(1, Math.max(0, metric.marker))) * Math.PI / 180
-                visible: glyph.count > 0 && metric.marker >= 0
+                visible: !metric.loading && glyph.count > 0 && metric.marker >= 0
                 width: dot.width + Theme.dp(2)
                 height: width
                 radius: width / 2
@@ -162,8 +229,9 @@ Card {
             Item {
                 id: arcBadge
                 objectName: "cardGoalBadge"
-                readonly property string kind: glyph.goal ? (metric.scoreArc ? "" : glyph.goal.badge)
-                                                          : metric.discrete && Format.allLit(metric.segments) ? "check" : ""
+                readonly property string kind: metric.loading ? ""
+                                             : glyph.goal ? (metric.scoreArc ? "" : glyph.goal.badge)
+                                             : metric.discrete && Format.allLit(metric.segments) ? "check" : ""
                 readonly property color tint: glyph.goal ? glyph.toneColor(glyph.goal.badgeTone) : metric.segmentColor
                 // stock's 16 dp at its 44 dp box, on ours; the "%dx" text as large as it needs
                 readonly property real size: Math.round(Theme.dp(16) * glyph.width / Theme.dp(44))

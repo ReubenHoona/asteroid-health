@@ -46,8 +46,9 @@ HealthPage {
     property int liveBpm: 0
     // run the sensor only while the page is shown and the app is the front one
     readonly property bool live: visible && Qt.application.active
-    // the latest logged reading is recent (stock: within 2 hours)
-    readonly property bool fresh: day.count > 0 && Stats.minutesAgo(day.latestTime, today.getTime() / 1000) <= 120
+    // the day's latest logged reading, however old (R25-F, R19-C traces: stock's page shows the day's newest heart rate,
+    // the Today card's number, Format.heartRateShown; the 2 hours were the heart rate tile's)
+    readonly property bool fresh: Format.heartRateShown(day) > 0
     readonly property bool hasValue: liveBpm > 0 || fresh
     readonly property int shownBpm: liveBpm > 0 ? liveBpm : fresh ? day.latest : 0
     readonly property var zoneColors: [tones.light, tones.main, tones.mid, tones.dark]
@@ -166,12 +167,11 @@ HealthPage {
         wrapMode: Text.Wrap
         role: "bodySmall"
         color: Theme.color.onSurfaceVariant
+        // R25-F: without a reading of the day stock's words for no heart rate (aapu.java:100); its 'No heart rate data
+        // has been collected in the last 2 hrs.' is the heart rate tile's empty 2-hour chart (D/ega.java:842)
         text: page.liveBpm > 0 ? "" : page.fresh ? HealthText.ageText(page.day.latestTime, page.today.getTime()) :
-            page.day.count > 0 ?
                 //% "No recent heart rate"
-                qsTrId("id-no-recent-hr") :
-                //% "No heart rate data has been collected in the last 2 hrs."
-                qsTrId("id-no-hr-2h")
+                qsTrId("id-no-recent-hr")
         visible: text !== ""
     }
 

@@ -313,13 +313,15 @@ function skinTempIcon(state) {
                       middle lit without a colour or a marker (stock's vhv fallback)
      above, below     a discrete arc (vhv): the last or the first segment lit (aadx: aafz.c; aadz: aafz.a)
      calibrating, no data (aaea, aaec; aaeb "Couldn't track")  the three segments unlit (aafz.e)
-     tracking, analyzing (aaef, aady)  stock's empty score arc (aafz.d: via, Loading): a plain ring */
+     tracking, analyzing (aaef, aady)  stock's score arc in its Loading state (aafz.d: via with vdf "Loading",
+                      D/acbf.java:593-594); R25-F: drawn as stock draws that state (D/vdu.java D() -> d(): the comet
+                      round the icon, loadingArc() below), { loading: true }, no ring */
 function skinTempArc(view) {
     var state = view ? view.state : ""
     // R22-C: every state but "in range" with its value is one of stock's discrete segmented arcs (vhv: aafz.e, the
     // vhv fallback, aadx, aadz), drawn as Exercise days' (discreteSegments); "in range" a range arc (vhz)
     if (state === "tracking" || state === "analyzing")
-        return { segments: [], tone: "", marker: -1, progress: 0, discrete: false }
+        return { segments: [], tone: "", marker: -1, progress: -1, discrete: false, loading: true }
     if (state === "aboveRange")
         return { segments: [false, false, true], tone: "aboveRange", marker: -1, progress: -1, discrete: true }
     if (state === "belowRange")
@@ -470,6 +472,86 @@ var HEART_ZONE_BADGES = ["HEART_RATE_ZONE_LIGHT", "HEART_RATE_ZONE_MODERATE", "H
                          "HEART_RATE_ZONE_PEAK"]
 function heartZoneBadge(zone) {
     return zone >= 0 && zone < 4 ? HEART_ZONE_BADGES[zone] : ""
+}
+
+/* R25-F (R19-C traces): the heart rate the Today card and the Heart rate page show: the day's latest reading, however
+   old (0: none, "- -"). Stock's card and page read the same number (HeartRateCardViewModel and HeartRateDetailsViewModel
+   through D/yqt.java:34 acma.g(uxq.a)), the newest passive heart rate stat of the day: D/urh.java:174-186 queries
+   between the day's start and the next day's (D/uxc.java:201-219 i(), k()) with D/hdr.java:65 'SELECT * FROM
+   PassiveStatEntity WHERE statId = ? AND endTime BETWEEN ? AND ? ORDER BY id DESC LIMIT 1', and the live readings
+   replace it (D/egl.java:174, D/url.java:2130); D/ydl.java:600-604 draws "- -" only for 0. The 2 hours were the heart
+   rate tile's (D/aapt.java:27 Duration.ofHours(2): its chart of the last 2 hours, 'No heart rate data has been collected
+   in the last 2 hrs.' when that is empty, D/ega.java:842). day: HealthStats.heartRateDay() of the day shown. */
+function heartRateShown(day) {
+    return day && day.count > 0 && day.latest > 0 ? day.latest : 0
+}
+
+/* R25-F (R19-C traces): stock's Loading state of an arc (a score, discrete or range arc whose state is vdf "Loading";
+   on the Today list the skin temp card while tracking or analyzing, D/acbf.java:593-594 aafz.d), as D/vdu.java d()
+   draws it (:1103-1215): no ring, the icon in the arc's colour, and round it an endless comet, three animations of one
+   1500 ms period (vf.v, infiniteRepeatable):
+     turn  the whole, 270 -> 630 degrees, linear (tween 1500, CubicBezier(0, 0, 1, 1))
+     head  0.01 -> 0.99 of a turn, CubicBezier(0.35, 0, 0.25, 1) over 1500 ms
+     tail  0 -> 1 of a turn, CubicBezier(0.8, 0, 0.7, 0.5) over 1400 ms after 100 ms
+   drawn (D/cry.java case 4) from the head to the tail: the box turned by turn + head + 11 degrees, the arc from -11
+   degrees over (tail - head) turns, an 8 dp round-capped stroke on stock's 44 dp (ours: the size of our arcs), in a
+   sweep gradient of the arc's colour from nothing at 0.3 of the turn to the full colour at its end (byi, stops 0.3
+   and 1.0): the head nearly solid, fading out 241 degrees behind it.
+   phase: 0..1 of the period. { turn, head, tail (turns), headAngle, from, sweep (degrees: 0 at three o'clock,
+   clockwise, as ProgressArc), alpha(angle) } */
+var LOADING_PERIOD_MS = 1500
+
+/* y of a cubic Bezier easing (Compose's CubicBezierEasing(x1, y1, x2, y2), CSS's cubic-bezier) at x */
+function cubicBezier(x1, y1, x2, y2, x) {
+    if (!(x > 0))
+        return 0
+    if (x >= 1)
+        return 1
+    function at(p1, p2, t) {
+        var u = 1 - t
+        return 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t
+    }
+    var lo = 0, hi = 1
+    for (var i = 0; i < 40; i++) {
+        var mid = (lo + hi) / 2
+        if (at(x1, x2, mid) < x)
+            lo = mid
+        else
+            hi = mid
+    }
+    return at(y1, y2, (lo + hi) / 2)
+}
+
+function loadingArc(phase) {
+    var p = (Number(phase) || 0) - Math.floor(Number(phase) || 0)
+    var ms = p * LOADING_PERIOD_MS
+    var turn = 270 + 360 * p
+    var head = 0.01 + 0.98 * cubicBezier(0.35, 0, 0.25, 1, p)
+    var tail = ms < 100 ? 0 : cubicBezier(0.8, 0, 0.7, 0.5, (ms - 100) / 1400)
+    var headAngle = turn + 360 * head
+    return {
+        turn: turn, head: head, tail: tail, headAngle: headAngle,
+        from: turn + 360 * Math.min(head, tail),
+        sweep: 360 * Math.abs(head - tail)
+    }
+}
+
+/* the comet's opacity at an angle (degrees, the arcs' frame) of a loadingArc(): stock's sweep gradient, which starts
+   11 degrees past the head */
+function loadingAlpha(arc, angle) {
+    var f = (((angle - arc.headAngle - 11) % 360) + 360) % 360 / 360
+    return f <= 0.3 ? 0 : (f - 0.3) / 0.7
+}
+
+/* the comet in n pieces along it, each { from, sweep, alpha } (alpha at the piece's middle) */
+function loadingPieces(arc, n) {
+    var out = []
+    var step = arc.sweep / n
+    for (var i = 0; i < n; i++) {
+        var from = arc.from + i * step
+        out.push({ from: from, sweep: step, alpha: loadingAlpha(arc, from + step / 2) })
+    }
+    return out
 }
 
 /* R19 PH-W2: the badge of a Today card (TodayBadgeTypeUiModel), which draws its subtitle as a chip in the badge's

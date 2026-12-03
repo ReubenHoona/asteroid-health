@@ -355,10 +355,12 @@ TestCase {
         compare(lit(F.skinTempArc({ state: "calibrating", nightsLeft: 2 })), "000")
         compare(lit(F.skinTempArc({ state: "noData" })), "000")
         compare(lit(F.skinTempArc(undefined)), "000")
-        // tracking and analyzing: stock's empty score arc (via, Loading: aafz.d), a plain ring
+        // tracking and analyzing: stock's score arc in its Loading state (via, Loading: aafz.d); R25-F: drawn as stock's
+        // Loading comet (MetricCard.loading), no ring
         compare(F.skinTempArc({ state: "tracking" }).segments.length, 0)
-        compare(F.skinTempArc({ state: "tracking" }).progress, 0)
-        compare(F.skinTempArc({ state: "analyzing" }).progress, 0)
+        compare(F.skinTempArc({ state: "tracking" }).progress, -1)
+        compare(F.skinTempArc({ state: "tracking" }).loading, true)
+        compare(F.skinTempArc({ state: "analyzing" }).loading, true)
     }
 
     // R19 PH-W2: the badges of the Today cards (TodayBadgeTypeUiModel) and their chip colours
